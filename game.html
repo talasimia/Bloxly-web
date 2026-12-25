@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#171b24"><title>Bloxly — Play</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bc8e8;color:#fff;font:14px system-ui,Arial}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.pill{background:#171b24dd;border:1px solid #ffffff24;border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px);font-weight:750}.brand{font-size:18px}.brand b{color:#ff5964}.back{pointer-events:auto;color:white;text-decoration:none}.stats{display:flex;gap:8px}.help{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#171b24bb;padding:9px 14px;border-radius:10px;white-space:nowrap;color:#e8edf5}#useElevator:active{background:#35a99d}.controls{position:absolute;bottom:20px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:end}.pad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px;gap:5px;pointer-events:auto}.pad button,.jump{border:1px solid #ffffff40;background:#171b24bb;color:white;border-radius:13px;font-size:22px;touch-action:none}.pad button:active,.jump:active{background:#e83b45}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}.jump{width:76px;height:76px;border-radius:50%;font-size:15px;font-weight:900}#worldEditor{position:fixed;top:112px;right:12px;z-index:8;display:none;background:#171b24ee;border:1px solid #ffffff35;border-radius:14px;padding:12px;width:min(230px,calc(100vw - 24px));pointer-events:auto}#worldEditor button{border:0;border-radius:9px;padding:9px;background:#347bd8;color:white;margin:4px 2px;font-weight:700}#worldEditor .secondary{background:#363d49}#worldEditor .editTools{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}#worldEditor .editTools button{margin:2px;padding:8px 4px}#worldEditor button:disabled{opacity:.35;cursor:not-allowed}#worldEditor small{color:#c4ccd8;display:block;margin:4px 0 8px}.tip{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#263747;background:#ffffffb8;padding:7px 12px;border-radius:20px;white-space:nowrap;font-size:12px}@media(min-width:850px){.controls{opacity:.55}.tip{display:none}}@media(max-width:600px){.help{top:64px;font-size:11px}.top{top:9px}.pill{padding:8px 10px}.stats{gap:5px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script></head>
+<body>
+<div id="bloxly-preview-notice" style="position:relative;z-index:9999;padding:9px 14px;background:#3a2d16;color:#ffe4a3;text-align:center;font:600 13px system-ui;border-bottom:1px solid #70551f">Bloxly Web Preview · واجهة تجريبية فقط — تسجيل الحسابات والحفظ والسيرفرات الجماعية تحتاج إلى تشغيل الخادم.</div><div id="hud"><div class="top"><a class="pill back" href="index.html">← BLOX<b>LY</b></a><div class="help">Move: WASD / arrows · Jump: Space</div><div class="stats"><div class="pill">⭐ <span id="score">0</span> / 10</div><div class="pill">🌍 <span id="playerName">Guest</span></div></div></div><div class="controls"><div class="pad"><button class="up" data-key="w">▲</button><button class="left" data-key="a">◀</button><button class="down" data-key="s">▼</button><button class="right" data-key="d">▶</button></div><button id="useElevator" style="display:none;position:absolute;bottom:112px;right:24px;z-index:7;border:1px solid #ffffff55;border-radius:14px;background:#247b78;color:white;padding:12px 16px;font-weight:800">🛗 Use elevator · Floor 1</button><button class="jump" id="jump">JUMP</button></div><div class="tip">Collect the glowing stars around the island!</div><div id="serverStatus" class="pill" style="position:absolute;top:58px;right:12px;font-size:12px;pointer-events:none">Connecting to server…</div><button id="leaderboardToggle" class="pill" style="position:absolute;top:58px;left:12px;z-index:8;cursor:pointer;border:1px solid #ffffff44;background:#172638dd;color:white">🏆 Leaderboard</button><button id="achievementsToggle" class="pill" style="position:absolute;top:99px;left:12px;z-index:8;cursor:pointer;border:1px solid #ffffff44;background:#172638dd;color:white">🎖️ Achievements</button><div id="achievementsPanel" style="display:none;position:absolute;top:145px;left:12px;z-index:9;width:min(320px,calc(100vw - 24px));max-height:48vh;overflow:auto;background:#101c2bea;color:white;border:1px solid #ffffff33;border-radius:14px;padding:13px;box-shadow:0 12px 35px #0006"><div style="display:flex;justify-content:space-between;align-items:center"><strong>🎖️ Achievements</strong><button id="achievementsClose" class="secondary">✕</button></div><div id="achievementsRows" style="font-size:13px;margin-top:10px">Sign in to view achievements.</div><small style="display:block;color:#b8c6d8;margin-top:8px">Earn Blox Coins by creating and playing on Bloxly.</small></div><div id="leaderboardPanel" style="display:none;position:absolute;top:105px;left:12px;z-index:9;width:min(300px,calc(100vw - 24px));max-height:55vh;overflow:auto;background:#101c2bea;color:white;border:1px solid #ffffff33;border-radius:14px;padding:13px;box-shadow:0 12px 35px #0006"><div style="display:flex;justify-content:space-between;align-items:center"><strong>🏆 Top players</strong><button id="leaderboardClose" class="secondary">✕</button></div><div id="leaderboardRows" style="font-size:13px;margin-top:10px">Loading leaderboard…</div><small id="leaderboardNote" style="display:block;color:#b8c6d8;margin-top:8px">Best score is saved for this experience.</small></div><div id="worldEditor"><strong>🛠️ World Builder</strong><small>Tap a prop in the world to select it, then use the controls.</small><button data-add="block">＋ Smooth rock</button><button data-add="tree">🌳 Tree</button><button data-add="platform">◉ Round platform</button><button data-add="lamp">💡 Garden lamp</button><button data-add="flower">🌼 Flower</button><button data-add="terrain">🌿 Meadow terrain</button><button data-add="road">🛣️ Curved road</button><button data-add="river">〰️ River</button><button data-add="lake">💧 Lake</button><button data-add="house">🏡 Modern house</button><button data-add="tower">🏢 Glass tower</button><button data-add="sofa">🛋️ Sofa</button><button data-add="bed">🛏️ Bed</button><button data-add="table">🪑 Table</button><button data-add="chair">Chair</button><button data-add="cabinet">🗄️ Cabinet</button><button data-add="stairs">🌀 Staircase</button><button data-add="elevator">🛗 Elevator</button><div style="display:flex;align-items:center;gap:8px;margin:7px 0"><label for="objectColor">Object color</label><input id="objectColor" type="color" value="#69b96d" style="width:48px;height:34px;padding:2px"><button class="secondary" id="applyObjectColor">Apply</button></div><div id="selectedLabel" style="font-size:12px;color:#fff;margin:7px 2px">Nothing selected</div><div class="editTools"><button class="secondary" id="moveLeft">←</button><button class="secondary" id="moveForward">↑</button><button class="secondary" id="moveBack">↓</button><button class="secondary" id="moveRight">→</button><button class="secondary" id="scaleDown">− Size</button><button class="secondary" id="scaleUp">＋ Size</button><button class="secondary" id="rotateLeft">↶ Rotate</button><button class="secondary" id="rotateRight">↷ Rotate</button><button class="secondary" id="deleteObject">Delete</button><button class="secondary" id="raiseTerrain">＋ Raise land</button><button class="secondary" id="lowerTerrain">－ Lower land</button></div><div style="display:flex;align-items:center;gap:6px;margin:7px 0"><label><input id="terrainBrush" type="checkbox"> Terrain brush</label><select id="brushMode" class="secondary" style="padding:7px"><option value="raise">Raise</option><option value="lower">Lower</option></select></div><label for="brushSize" style="font-size:12px">Brush size</label><input id="brushSize" type="range" min="0.25" max="1.4" step="0.05" value="0.65" style="width:100%"><button class="secondary" id="undoWorld">↶ Undo</button><button class="secondary" id="saveWorld">Save world</button><div id="codeStudio" style="margin-top:12px;padding:10px;border:1px solid #586174;border-radius:10px;background:#171d29"><strong>⌨️ Bloxly Script</strong><small style="display:block;color:#bac5d6;margin:5px 0">Events: when start, when touch("tree_1"), when keyPress("E"), when ui("play"). Publish a module declaration with Publish module; import it in any game using use module_name;. Language: let/set, numbers, text, booleans, null, arrays [ ], objects { }, nested property/index access and assignment, for-in, break/continue, if/else, repeat, while, fn/return, module/use, after/every timers. Collections: length, push, pop, keys, has, removeAt, insertAt, contains, join, split, reverse, sort. Text/convert: text, number, upper, lower, trim, substring. APIs: say, points, sky, paint, hide/show, move, resize, rotate, glide, stopMotion, teleport, jump, random, abs/floor/ceil/round/sqrt/min/max/clamp, playerX/playerZ, dataGet/dataSet, sharedGet/sharedSet/sharedAdd, uiText/uiButton/uiShow/uiHide/uiRemove, cancelTimers, debug, assert. Storage requires sign-in; shared state syncs every 5 seconds. See README for limits.</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin:7px 0"><select id="scriptObjectSelect" style="flex:1;min-width:120px;background:#0d121b;color:#e8eef8;border:1px solid #46536a;border-radius:7px;padding:8px"><option value="">Choose an object…</option></select><button class="secondary" id="insertTouchEvent">＋ Touch event</button><button class="secondary" id="insertHideAction">＋ Hide</button><button class="secondary" id="insertMoveAction">＋ Move</button><button class="secondary" id="insertResizeAction">＋ Resize</button><button class="secondary" id="insertRotateAction">＋ Rotate</button><button class="secondary" id="insertGlideAction">＋ Glide</button><button class="secondary" id="insertFunction">＋ Function</button><button class="secondary" id="insertIf">＋ If / else</button><button class="secondary" id="insertRepeat">＋ Repeat</button><button class="secondary" id="insertSay">＋ Say</button><button class="secondary" id="insertPoints">＋ Points</button><button class="secondary" id="insertUI">＋ UI button</button><button class="secondary" id="insertData">＋ Save data</button><button class="secondary" id="insertTimer">＋ Timer</button><button class="secondary" id="insertLoop">＋ For loop</button><button class="secondary" id="insertArray">＋ Array/Object</button></div><textarea id="gameCode" spellcheck="false" autocapitalize="off" autocomplete="off" style="width:100%;height:145px;resize:vertical;background:#0d121b;color:#d8f3dc;border:1px solid #46536a;border-radius:8px;padding:9px;font:12px ui-monospace,monospace">when start {
+  let coins = 3;
+  repeat 2 {
+    say("Preparing your game...");
+  }
+  if (coins >= 3) {
+    say("Ready to play!");
+  } else {
+    say("Keep going!");
+  }
+}
+when touch {
+  points(5);
+  say("You found something!");
+}</textarea><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px"><button class="secondary" id="runGameCode">▶ Run code</button><button class="secondary" id="saveGameCode">Save code</button><button class="secondary" id="publishScriptModule">Publish module</button><button class="secondary" id="browseScriptModules">Browse modules</button></div><div id="codeMessage" style="font-size:12px;color:#b8c6d8;margin-top:6px"></div></div><button class="secondary" id="closeEditor">Close</button><div id="editorMessage" style="font-size:12px;color:#b8c6d8;margin-top:6px"></div></div></div>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc8e8);scene.fog=new THREE.Fog(0x8bc8e8,32,85);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.style.touchAction='none';renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x68845a,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-12,25,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const grass=mat(0x64b75c),darkGrass=mat(0x42964b),wood=mat(0x805331),leaf=mat(0x2e985c),stone=mat(0x8797a4),gold=mat(0xffd447,.25),blue=mat(0x347bd8),skin=mat(0xf1c49b),white=mat(0xffffff),black=mat(0x242b36);
+function block(x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function smoothMesh(geometry,material,x,y,z,sx=1,sy=1,sz=1,parent=scene){const o=new THREE.Mesh(geometry,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cylinder(x,y,z,rt,rb,height,material,parent=scene){return smoothMesh(new THREE.CylinderGeometry(rt,rb,height,24),material,x,y,z,1,1,1,parent)}
+// Rounded island terrain and soft shoreline instead of a grid of cubes.
+cylinder(0,-.7,0,50,50,.7,mat(0x78bde2));
+cylinder(0,-.18,0,21.5,21.5,.75,grass);
+cylinder(0,-.03,0,20.4,21,.18,darkGrass);
+// Natural stone stepping pads and decorative colored pads.
+for(let i=0;i<13;i++){let a=i*2.4,r=7+(i%4)*2,x=Math.cos(a)*r,z=Math.sin(a)*r;
+ cylinder(x,.02,z,.95,.9,.28,stone);
+ if(i%2===0)cylinder(x,.22,z,.48,.55,.16,mat(i%4?0xe7a34c:0x8a79d8));
+}
+// Rounded tree trunks and spherical canopies.
+for(let i=0;i<24;i++){let a=i*2.399,r=13+(i%3)*2,x=Math.cos(a)*r,z=Math.sin(a)*r;
+ cylinder(x,.72,z,.24,.32,1.5,wood);
+ smoothMesh(new THREE.SphereGeometry(1,20,16),leaf,x,1.9,z,1.15,1.35,1.15);
+ smoothMesh(new THREE.SphereGeometry(.72,18,14),mat(0x48aa65),x+.48,2.15,z-.18,.9,.9,.9);
+}
+// Load the signed-in player's saved avatar appearance; guests use defaults.
+let playerAccount=null,equippedCosmetics=[];
+try {
+  const response=await fetch('/api/me',{credentials:'same-origin'});
+  if(response.ok){const data=await response.json();playerAccount=data.user;}
+  if(playerAccount){
+   const inventoryResponse=await fetch('/api/inventory',{credentials:'same-origin'});
+   if(inventoryResponse.ok){const inventoryData=await inventoryResponse.json();equippedCosmetics=inventoryData.items.filter(item=>item.equipped);}
+  }
+} catch {}
+const equippedIds=new Set(equippedCosmetics.map(item=>item.id));
+if(playerAccount){
+  document.getElementById('playerName').textContent=playerAccount.displayName||playerAccount.username;
+}
+const creatorClothing=equippedCosmetics.map(item=>({...item,design:item.design_json?JSON.parse(item.design_json):null})).filter(item=>item.design);
+const customShirt=creatorClothing.find(item=>item.design.type==='shirt');
+const customPants=creatorClothing.find(item=>item.design.type==='pants');
+const avatar={hair:'short',hairColor:'#1c1c25',shoes:'#333333',face:'smile',...{skin:'#f1c49b',shirt:'#347bd8',pants:'#242b36',accessory:'none'},...(playerAccount?.avatar||{}),...(customShirt?{shirt:customShirt.design.color}:{}),...(customPants?{pants:customPants.design.color}:{})};
+const avatarSkin=mat(avatar.skin),avatarShirt=mat(avatar.shirt),avatarPants=mat(avatar.pants),avatarHair=mat(avatar.hairColor),avatarShoes=mat(avatar.shoes);
+// Smooth stylized humanoid avatar: rounded torso, head, arms and legs.
+const player=new THREE.Group();scene.add(player);
+const torso=smoothMesh(new THREE.CapsuleGeometry(.39,.55,6,12),avatarShirt,0,1.35,0,1,1,1,player);
+if(customShirt){
+ const trim=mat(customShirt.design.trimColor||'#f2f2f2');
+ if(customShirt.design.pattern==='stripes')for(let i=0;i<3;i++)smoothMesh(new THREE.BoxGeometry(.55,.045,.035),trim,0,1.16+i*.15,.36,1,1,1,player);
+ if(customShirt.design.pattern==='center')smoothMesh(new THREE.SphereGeometry(.11,14,12),trim,0,1.38,.37,1,.8,.35,player);
+ if(customShirt.design.pattern==='dots')for(let i=0;i<5;i++)smoothMesh(new THREE.SphereGeometry(.035,10,8),trim,-.18+(i%3)*.18,1.22+Math.floor(i/3)*.16,.365,1,1,1,player);
+ if(customShirt.design.pattern==='colorblock')smoothMesh(new THREE.BoxGeometry(.55,.25,.045),trim,0,1.18,.36,1,1,1,player);
+}
+if(equippedIds.has('shirt_wave')){
+ const hoodieTrim=mat(0x8bdcff);
+ smoothMesh(new THREE.BoxGeometry(.34,.2,.055),hoodieTrim,0,1.2,.365,1,1,1,player);
+ smoothMesh(new THREE.CylinderGeometry(.018,.018,.2,8),hoodieTrim,-.07,1.52,.365,1,1,1,player);
+ smoothMesh(new THREE.CylinderGeometry(.018,.018,.2,8),hoodieTrim,.07,1.52,.365,1,1,1,player);
+ const hood=smoothMesh(new THREE.SphereGeometry(.2,14,12),avatarShirt,0,1.75,-.23,1,.8,.7,player);
+}
+const head=smoothMesh(new THREE.SphereGeometry(.34,24,18),avatarSkin,0,2.15,0,1,1.08,.95,player);
+const eye1=smoothMesh(new THREE.SphereGeometry(.045,12,10),black,-.13,2.2,.31,1,1,1,player);
+const eye2=smoothMesh(new THREE.SphereGeometry(.045,12,10),black,.13,2.2,.31,1,1,1,player);
+const armL=smoothMesh(new THREE.CapsuleGeometry(.13,.55,5,10),avatarSkin,-.5,1.35,0,1,1,1,player);
+const armR=smoothMesh(new THREE.CapsuleGeometry(.13,.55,5,10),avatarSkin,.5,1.35,0,1,1,1,player);
+const legL=smoothMesh(new THREE.CapsuleGeometry(.16,.48,5,10),avatarPants,-.2,.52,0,1,1,1,player);
+const legR=smoothMesh(new THREE.CapsuleGeometry(.16,.48,5,10),avatarPants,.2,.52,0,1,1,1,player);
+if(customPants){
+ const seam=mat(customPants.design.trimColor||'#f2f2f2');
+ if(customPants.design.pattern==='stripes'||customPants.design.pattern==='colorblock'){
+  smoothMesh(new THREE.BoxGeometry(.035,.58,.035),seam,-.2,.52,.15,1,1,1,player);
+  smoothMesh(new THREE.BoxGeometry(.035,.58,.035),seam,.2,.52,.15,1,1,1,player);
+ }
+ if(customPants.design.pattern==='dots')for(let i=0;i<4;i++)smoothMesh(new THREE.SphereGeometry(.025,8,8),seam,-.2+(i%2)*.4,.4+Math.floor(i/2)*.2,.16,1,1,1,player);
+}
+const shoeL=smoothMesh(new THREE.SphereGeometry(.18,16,12),avatarShoes,-.2,.16,.09,1.25,.58,1.55,player);
+const shoeR=smoothMesh(new THREE.SphereGeometry(.18,16,12),avatarShoes,.2,.16,.09,1.25,.58,1.55,player);
+player.position.set(0,0,0);
+if(avatar.hair!=='none'){
+ const hairCap=smoothMesh(new THREE.SphereGeometry(.35,18,14),avatarHair,0,2.38,-.015,1.04,.55,1,player);
+ if(avatar.hair==='long'){
+  smoothMesh(new THREE.CapsuleGeometry(.12,.48,5,10),avatarHair,-.29,2.03,-.015,1,1,1,player);
+  smoothMesh(new THREE.CapsuleGeometry(.12,.48,5,10),avatarHair,.29,2.03,-.015,1,1,1,player);
+ }
+ if(avatar.hair==='curly'){
+  for(let i=0;i<7;i++){const angle=i*Math.PI*2/7;smoothMesh(new THREE.SphereGeometry(.13,10,8),avatarHair,Math.cos(angle)*.27,2.48,Math.sin(angle)*.24,1,1,1,player)}
+ }
+}
+if(avatar.face==='cool'){
+ smoothMesh(new THREE.BoxGeometry(.24,.055,.035),black,0,2.2,.315,1,1,1,player);
+}else if(avatar.face==='surprised'){
+ smoothMesh(new THREE.SphereGeometry(.055,10,8),black,0,2.04,.31,1,1.2,.6,player);
+}else{
+ smoothMesh(new THREE.SphereGeometry(.07,10,8),mat(0x713c3c),0,2.03,.3,1,.35,.4,player);
+}
+if(avatar.accessory==='cap'){const cap=block(0,2.62,0,.76,.18,.76,mat(0x263b59));player.add(cap);const brim=block(0,2.52,.22,.88,.07,.42,mat(0x263b59))}
+if(avatar.accessory==='crown'){const crown=block(0,2.68,0,.72,.2,.5,mat(0xffd447,.35));player.add(crown);for(let i=-1;i<=1;i++)player.add(block(i*.22,2.82,0,.12,.2,.12,mat(0xffd447,.35)))}
+if(avatar.accessory==='glasses'){
+ const frame=mat(0x18202b);
+ player.add(block(-.13,2.2,.32,.22,.14,.045,frame));player.add(block(.13,2.2,.32,.22,.14,.045,frame));player.add(block(0,2.2,.34,.08,.035,.035,frame));
+}
+if(avatar.accessory==='halo'){
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(.36,.035,8,32),mat(0xffd447));halo.position.set(0,2.83,0);player.add(halo);
+}
+// Equipped catalog cosmetics are attached to the player's smooth 3D model.
+if(equippedIds.has('cap_neon')){
+ const neonCap=smoothMesh(new THREE.SphereGeometry(.37,18,12),mat(0x21d4fd,.18),0,2.48,0,1.12,.28,1,player);
+ const brim=smoothMesh(new THREE.CylinderGeometry(.38,.38,.045,24),mat(0x21d4fd),0,2.43,.12,1,1,1,player);
+}
+if(equippedIds.has('crown_sun')){
+ for(let i=-1;i<=1;i++){const point=block(i*.2,2.78,0,.12,.25,.12,mat(0xffd447));player.add(point)}
+}
+if(equippedIds.has('glasses_star')){
+ const lens=mat(0x58d8ff,.25);
+ player.add(block(-.13,2.2,.35,.22,.14,.035,lens));player.add(block(.13,2.2,.35,.22,.14,.035,lens));player.add(block(0,2.2,.37,.08,.035,.035,mat(0xffd447)));
+}
+if(equippedIds.has('aura_spark')||equippedIds.has('trail_blue')||equippedIds.has('trail_leaf')){
+ const auraColor=equippedIds.has('trail_leaf')?0x64d98b:equippedIds.has('trail_blue')?0x36baff:0xffd76a;
+ const aura=new THREE.Mesh(new THREE.TorusGeometry(.62,.035,8,36),mat(auraColor,.28));aura.rotation.x=Math.PI/2;aura.position.y=.18;player.add(aura);
+}
+if(equippedIds.has('pet_cloud')){
+ const pet=new THREE.Group();
+ [[0,0,0,.22],[.2,.03,0,.17],[-.2,.02,0,.16],[.06,.12,0,.16]].forEach(([x,y,z,r])=>{const puff=smoothMesh(new THREE.SphereGeometry(r,14,10),mat(0xf4f8ff),x,y,z,1,1,1,pet)});
+ pet.position.set(.85,1.8,0);player.add(pet);
+}
+
+const serverId=new URLSearchParams(location.search).get('server');
+
+const experienceId=new URLSearchParams(location.search).get('experience');
+const worldEditor=document.getElementById('worldEditor');
+let editableWorld=[],experienceOwner=false,selectedWorldIndex=-1,experienceCode='';
+let bloxlyPublishedModules=Object.create(null);
+const worldUndoStack=[];let worldDragging=false,worldSculpting=false;const dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),dragPoint=new THREE.Vector3();
+const worldGroups=new Map();
+const editorRaycaster=new THREE.Raycaster(),editorPointer=new THREE.Vector2();
+const selectionRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,.055,8,40),new THREE.MeshBasicMaterial({color:0xffd447,transparent:true,opacity:.95}));
+selectionRing.rotation.x=-Math.PI/2;selectionRing.visible=false;scene.add(selectionRing);
+function createWorldObject(item,index){
+ const group=new THREE.Group();
+ if(item.type==='tree'){
+  cylinder(0,.8,0,.22,.3,1.6,wood,group);
+  smoothMesh(new THREE.SphereGeometry(1,20,16),leaf,0,2,0,1.05,1.25,1.05,group);
+  smoothMesh(new THREE.SphereGeometry(.72,18,14),mat(0x48aa65),.42,2.2,-.12,.78,.82,.78,group);
+ }else if(item.type==='platform'){
+  cylinder(0,.12,0,1.5,1.6,.24,stone,group);
+  cylinder(0,.27,0,1.12,1.2,.08,mat(0xaab8c4),group);
+ }else if(item.type==='lamp'){
+  cylinder(0,.08,0,.34,.38,.16,mat(0x475463),group);
+  cylinder(0,1,0,.075,.09,1.8,mat(0x475463),group);
+  smoothMesh(new THREE.SphereGeometry(.28,18,14),mat(0xffe6a1,.25),0,2,0,1,1,1,group);
+ }else if(item.type==='road'){
+  const shape=new THREE.Shape();shape.moveTo(-2.7,-.7);shape.quadraticCurveTo(-3,-.7,-3,-.4);shape.lineTo(-3,.4);shape.quadraticCurveTo(-3,.7,-2.7,.7);shape.lineTo(2.7,.7);shape.quadraticCurveTo(3,.7,3,.4);shape.lineTo(3,-.4);shape.quadraticCurveTo(3,-.7,2.7,-.7);shape.closePath();
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:.045,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.025});geometry.rotateX(-Math.PI/2);
+  const road=new THREE.Mesh(geometry,mat(item.color||0x555d66));road.position.y=.035;road.receiveShadow=true;road.castShadow=true;group.add(road);
+  for(let z=-2;z<=2;z+=1.1){const dash=smoothMesh(new THREE.BoxGeometry(.08,.012,.48),mat(0xf2e8c9),0,.095,z,1,1,1,group);}
+ }else if(item.type==='river'){
+  const points=[new THREE.Vector3(-1.5,0,-2.7),new THREE.Vector3(-.7,0,-1.5),new THREE.Vector3(.8,0,-.3),new THREE.Vector3(.4,0,1.1),new THREE.Vector3(1.5,0,2.7)];
+  const curve=new THREE.CatmullRomCurve3(points);const water=new THREE.Mesh(new THREE.TubeGeometry(curve,48,.34,12,false),new THREE.MeshStandardMaterial({color:item.color||0x42b9e8,roughness:.22,metalness:.05,transparent:true,opacity:.9}));water.position.y=.13;water.receiveShadow=true;group.add(water);
+ }else if(item.type==='lake'){
+  const water=new THREE.Mesh(new THREE.CircleGeometry(1.8,48),new THREE.MeshStandardMaterial({color:item.color||0x42b9e8,roughness:.2,metalness:.05,transparent:true,opacity:.9}));water.rotation.x=-Math.PI/2;water.position.y=.12;water.scale.set(1.15,1,.85);water.receiveShadow=true;group.add(water);
+  const shore=new THREE.Mesh(new THREE.TorusGeometry(1.82,.12,8,48),mat(0xb5a77d));shore.rotation.x=-Math.PI/2;shore.position.y=.045;shore.scale.set(1.15,1,.85);group.add(shore);
+ }else if(item.type==='house'){
+  // Walk-in cutaway house: real wall panels leave the front doorway open so the furnished interior is visible.
+  const wallMat=mat(item.color||0xe7dfd0),trim=mat(0xf5f0e7),woodFloor=mat(0xb58a62),darkWood=mat(0x76513b);
+  smoothMesh(new THREE.BoxGeometry(3.55,.16,2.85),woodFloor,0,.02,0,1,1,1,group);
+  // Back and side walls.
+  smoothMesh(new THREE.BoxGeometry(3.6,2.55,.16),wallMat,0,1.3,-1.42,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.16,2.55,2.85),wallMat,-1.78,1.3,0,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.16,2.55,2.85),wallMat,1.78,1.3,0,1,1,1,group);
+  // Front facade has two glazed windows and an open central entrance.
+  for(const x of [-1.05,1.05]){
+   smoothMesh(new THREE.BoxGeometry(.62,2.55,.16),wallMat,x<0?-1.48:1.48,1.3,1.42,1,1,1,group);
+   smoothMesh(new THREE.BoxGeometry(.72,.12,.18),trim,x,2.16,1.42,1,1,1,group);
+   smoothMesh(new THREE.BoxGeometry(.72,.12,.18),trim,x,1.38,1.42,1,1,1,group);
+   smoothMesh(new THREE.BoxGeometry(.1,.88,.18),trim,x-.36,1.77,1.42,1,1,1,group);
+   smoothMesh(new THREE.BoxGeometry(.1,.88,.18),trim,x+.36,1.77,1.42,1,1,1,group);
+   const glass=smoothMesh(new THREE.BoxGeometry(.58,.72,.035),new THREE.MeshStandardMaterial({color:0x8ed8ed,roughness:.18,metalness:.12,transparent:true,opacity:.72}),x,1.77,1.42,1,1,1,group);
+  }
+  smoothMesh(new THREE.BoxGeometry(1.05,.42,.16),wallMat,0,2.36,1.42,1,1,1,group);
+  // Hinged door stands partly open, rather than sealing the entrance.
+  const hinge=new THREE.Group();hinge.position.set(-.48,.1,1.39);group.add(hinge);
+  smoothMesh(new THREE.BoxGeometry(.82,1.78,.12),darkWood,.41,.89,0,1,1,1,hinge);
+  smoothMesh(new THREE.SphereGeometry(.055,12,10),mat(0xf2c96d),.72,.88,.08,1,1,1,hinge);
+  hinge.rotation.y=-.78;group.userData.doorHinge=hinge;group.userData.doorOpen=true;
+  smoothMesh(new THREE.BoxGeometry(1.1,.14,.5),mat(0xb5b2a8),0,.08,1.7,1,1,1,group);
+  // Living room furniture: rug, sofa, cushions and a low coffee table.
+  smoothMesh(new THREE.BoxGeometry(1.65,.035,1.05),mat(0x7891a5),0,.115,-.15,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.35,.42,.48),mat(0x537b8d),-.55,.42,-.72,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.35,.58,.18),mat(0x537b8d),-.55,.72,-.91,1,1,1,group);
+  for(const x of [-1.05,-.05])smoothMesh(new THREE.BoxGeometry(.42,.12,.38),mat(0xe7c59a),x,.72,-.72,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.85,.12,.52),mat(0x9a704e),.42,.42,.02,1,1,1,group);
+  for(const x of [.12,.72])for(const z of [-.2,.24])smoothMesh(new THREE.CylinderGeometry(.035,.035,.38,10),darkWood,x,.22,z,1,1,1,group);
+  // Compact kitchen counter and a bedroom nook behind a low divider.
+  smoothMesh(new THREE.BoxGeometry(1.15,.72,.48),mat(0xd9dce0),1.05,.48,-.92,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.2,.08,.53),mat(0x65717d),1.05,.88,-.92,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.1,1.35,1.15),trim,.15,.72,-.78,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.78,.22,1.05),mat(0x657d9d),1.05,.28,.78,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.78,.18,.3),mat(0xf0e6d6),1.05,.48,.48,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.3,.14,.24),mat(0xffffff),.86,.58,.5,1,1,1,group);
+  // Warm ceiling light and pitched roof cap.
+  const lamp=smoothMesh(new THREE.SphereGeometry(.13,16,12),mat(0xffe5a4,.25),0,2.35,-.15,1,1,1,group);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(2.55,.95,4),mat(0x39495b));roof.rotation.y=Math.PI/4;roof.position.set(0,3.05,0);roof.scale.z=.82;roof.castShadow=true;group.add(roof);
+  group.userData.architectural=true;
+ }else if(item.type==='sofa'){
+  const fabric=mat(item.color||0x537b8d),legs=mat(0x604a3b),cushion=mat(0xd5c5ad);
+  smoothMesh(new THREE.BoxGeometry(1.65,.38,.68),fabric,0,.42,0,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.65,.68,.2),fabric,0,.82,-.24,1,1,1,group);
+  for(const x of [-.76,.76])smoothMesh(new THREE.BoxGeometry(.2,.62,.7),fabric,x,.68,0,1,1,1,group);
+  for(const x of [-.48,0,.48])smoothMesh(new THREE.BoxGeometry(.43,.13,.43),cushion,x,.68,.08,1,1,1,group);
+  for(const x of [-.65,.65])for(const z of [-.24,.24])smoothMesh(new THREE.CylinderGeometry(.045,.055,.3,12),legs,x,.15,z,1,1,1,group);
+ }else if(item.type==='bed'){
+  const frame=mat(0x76513b),linen=mat(item.color||0x7891a5);
+  smoothMesh(new THREE.BoxGeometry(1.5,.28,2.05),frame,0,.35,0,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.42,.18,1.92),linen,0,.57,.02,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.5,.95,.14),frame,0,.72,-1.02,1,1,1,group);
+  for(const x of [-.38,.38])smoothMesh(new THREE.BoxGeometry(.52,.16,.38),mat(0xf4eee3),x,.72,-.65,1,1,1,group);
+  for(const x of [-.62,.62])for(const z of [-.82,.82])smoothMesh(new THREE.CylinderGeometry(.045,.06,.32,12),frame,x,.16,z,1,1,1,group);
+ }else if(item.type==='table'){
+  const top=mat(item.color||0x9a704e),legs=mat(0x604a3b);
+  smoothMesh(new THREE.CylinderGeometry(.82,.82,.16,32),top,0,.92,0,1,1,1,group);
+  smoothMesh(new THREE.CylinderGeometry(.12,.16,.78,16),legs,0,.48,0,1,1,1,group);
+  smoothMesh(new THREE.CylinderGeometry(.48,.48,.1,24),legs,0,.12,0,1,1,1,group);
+ }else if(item.type==='chair'){
+  const wood=mat(item.color||0x9a704e);
+  smoothMesh(new THREE.BoxGeometry(.82,.14,.78),wood,0,.62,0,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.82,.9,.13),wood,0,1.08,-.32,1,1,1,group);
+  for(const x of [-.32,.32])for(const z of [-.28,.28])smoothMesh(new THREE.CylinderGeometry(.045,.055,.58,12),wood,x,.29,z,1,1,1,group);
+ }else if(item.type==='cabinet'){
+  const body=mat(item.color||0xd4d7d8),wood=mat(0x76513b),handle=mat(0xe6c77d);
+  smoothMesh(new THREE.BoxGeometry(1.15,1.45,.58),body,0,.78,0,1,1,1,group);
+  const drawers=[];
+  for(const y of [.42,.82,1.22]){
+   const drawer=new THREE.Group();drawer.position.set(0,y,.3);group.add(drawer);
+   smoothMesh(new THREE.BoxGeometry(1.02,.34,.12),wood,0,0,.035,1,1,1,drawer);
+   smoothMesh(new THREE.BoxGeometry(.22,.055,.045),handle,0,0,.115,1,1,1,drawer);
+   drawers.push(drawer);
+  }
+  smoothMesh(new THREE.BoxGeometry(1.25,.1,.68),wood,0,1.53,0,1,1,1,group);
+  group.userData.drawers=drawers;group.userData.drawersOpen=false;
+ }else if(item.type==='stairs'){
+  const stoneMat=mat(item.color||0xb8c2ca),railMat=mat(0x536575),steps=13;
+  for(let i=0;i<steps;i++){
+   const t=i/(steps-1),angle=t*Math.PI*.78,radius=1.12;
+   const tread=smoothMesh(new THREE.BoxGeometry(.92,.13,.42),stoneMat,Math.sin(angle)*radius,.12+i*.22,Math.cos(angle)*radius,1,1,1,group);tread.rotation.y=-angle;
+  }
+  for(const side of [-1,1]){
+   const points=[];
+   for(let i=0;i<steps;i++){const t=i/(steps-1),a=t*Math.PI*.78;points.push(new THREE.Vector3(Math.sin(a)*(1.12+side*.52),.28+i*.22,Math.cos(a)*(1.12+side*.52)));}
+   const curve=new THREE.CatmullRomCurve3(points),rail=new THREE.Mesh(new THREE.TubeGeometry(curve,36,.045,8,false),railMat);rail.castShadow=true;group.add(rail);
+   for(let i=0;i<steps;i+=2){const t=i/(steps-1),a=t*Math.PI*.78;smoothMesh(new THREE.CylinderGeometry(.025,.025,.28+i*.22,8),railMat,Math.sin(a)*(1.12+side*.52),(.28+i*.22)/2,Math.cos(a)*(1.12+side*.52),1,1,1,group);}
+  }
+ }else if(item.type==='elevator'){
+  const frame=mat(item.color||0x647b8c),metal=mat(0xc7d2d9),dark=mat(0x263746);
+  smoothMesh(new THREE.BoxGeometry(1.8,.16,1.65),dark,0,.08,0,1,1,1,group);
+  for(const x of [-.82,.82])smoothMesh(new THREE.BoxGeometry(.12,3.5,.14),frame,x,1.82,-.68,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.75,.14,.14),frame,0,3.52,-.68,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.58,.12,.12),metal,0,1.82,-.55,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.45,.12,1.28),metal,0,.22,-.02,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.42,2.65,.1),mat(0x8ca4b2),0,1.55,-.34,1,1,1,group);
+  for(const x of [-.36,.36])smoothMesh(new THREE.BoxGeometry(.65,2.35,.07),metal,x,1.45,.05,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(.16,.3,.08),mat(0x65d9bb),1.02,1.55,.05,1,1,1,group);
+  for(let i=0;i<3;i++)smoothMesh(new THREE.SphereGeometry(.045,10,8),mat(i===0?0x65d9bb:0xf1c978),1.02,1.8-i*.2,.1,1,1,1,group);
+  smoothMesh(new THREE.BoxGeometry(1.25,.08,.12),dark,0,2.92,-.54,1,1,1,group);
+ }else if(item.type==='tower'){
+  // Rounded glass-and-stone mid-rise with visible floor bands and a curved crown.
+  cylinder(0,2.45,0,1.38,1.48,4.8,mat(item.color||0x8b9eaa),group);
+  cylinder(0,4.9,0,1.43,1.43,.18,mat(0x354b5e),group);
+  for(let floor=0;floor<4;floor++){
+   const y=.9+floor*1.05;
+   const band=new THREE.Mesh(new THREE.TorusGeometry(1.39,.045,8,48),mat(0xdce8ed));band.position.y=y;group.add(band);
+   for(let j=0;j<12;j++){
+    const a=j*Math.PI/6;
+    const pane=smoothMesh(new THREE.BoxGeometry(.38,.62,.045),new THREE.MeshStandardMaterial({color:0x8ed8ed,roughness:.18,metalness:.12,transparent:true,opacity:.78}),Math.sin(a)*1.405,y+.43,Math.cos(a)*1.405,1,1,1,group);
+    pane.rotation.y=a;
+   }
+  }
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(1,24,16,0,Math.PI*2,0,Math.PI/2),mat(0x536b7c));crown.scale.set(1.38,.42,1.38);crown.position.y=4.9;group.add(crown);
+  group.userData.architectural=true;
+ }else if(item.type==='terrain'){
+  const geometry=new THREE.PlaneGeometry(4,4,40,40),positions=geometry.attributes.position;
+  const peak=Math.max(.05,Math.min(.9,Number(item.height)||.35));
+  for(let i=0;i<positions.count;i++){const x=positions.getX(i),z=positions.getY(i);const base=peak*Math.exp(-(x*x+z*z)*1.15);positions.setZ(i,Array.isArray(item.heights)&&Number.isFinite(item.heights[i])?item.heights[i]:base);}
+  geometry.computeVertexNormals();geometry.rotateX(-Math.PI/2);
+  const terrainMesh=new THREE.Mesh(geometry,mat(item.color||0x69b96d));terrainMesh.receiveShadow=true;terrainMesh.castShadow=true;group.add(terrainMesh);
+ }else if(item.type==='flower'){
+  cylinder(0,.42,0,.035,.045,.8,mat(0x368c4b),group);
+  smoothMesh(new THREE.SphereGeometry(.18,14,12),mat(0xffd447),0,.88,0,1,1,1,group);
+  for(let j=0;j<6;j++){const a=j*Math.PI/3;smoothMesh(new THREE.SphereGeometry(.15,14,12),mat(0xf28caa),Math.cos(a)*.22,.88,Math.sin(a)*.22,1,1,1,group);}
+ }else{
+  smoothMesh(new THREE.DodecahedronGeometry(1,2),mat(0xb8a18a),0,.45,0,1,.75,.9,group);
+ }
+ if(item.color){group.traverse(child=>{if(child.isMesh&&child.material&&child.material.color){child.material=child.material.clone();child.material.color.set(item.color);}});}
+ group.position.set(item.x,item.y,item.z);
+ group.rotation.y=Number.isFinite(item.rotation)?item.rotation:0;
+ const scale=Number.isFinite(item.scale)?item.scale:1;
+ group.scale.setScalar(scale);
+ group.userData.worldIndex=index;group.userData.objectName=item.name||item.type+'_'+(index+1);
+ group.traverse(child=>{child.userData.worldIndex=index;child.userData.objectName=group.userData.objectName});
+ scene.add(group);worldGroups.set(index,group);return group;
+}
+function pushWorldUndo(){worldUndoStack.push(JSON.stringify(editableWorld));if(worldUndoStack.length>30)worldUndoStack.shift();document.getElementById('undoWorld').disabled=false;}
+function rebuildWorldFromData(data){for(const group of worldGroups.values())scene.remove(group);worldGroups.clear();editableWorld=JSON.parse(data);editableWorld.forEach((item,index)=>createWorldObject(item,index));selectedWorldIndex=-1;refreshSelection();refreshScriptObjectPicker();}
+function undoWorldEdit(){if(!worldUndoStack.length)return;rebuildWorldFromData(worldUndoStack.pop());document.getElementById('undoWorld').disabled=!worldUndoStack.length;document.getElementById('editorMessage').textContent='Undo complete · unsaved';}
+function refreshSelection(){
+ const active=selectedWorldIndex>=0&&worldGroups.has(selectedWorldIndex);
+ selectionRing.visible=active;
+ if(active){
+  const item=editableWorld[selectedWorldIndex],group=worldGroups.get(selectedWorldIndex);
+  selectionRing.position.set(item.x,item.y+.035,item.z);
+  selectionRing.scale.setScalar(Math.max(.55,Number(item.scale)||1));
+  document.getElementById('selectedLabel').textContent='Selected: '+(item.name||item.type)+' ('+item.type+') · size '+(Number(item.scale)||1).toFixed(2)+' · rotation '+Math.round((item.rotation||0)*180/Math.PI)+'°';
+ }else document.getElementById('selectedLabel').textContent='Nothing selected · tap an object';
+ ['moveLeft','moveForward','moveBack','moveRight','scaleDown','scaleUp','rotateLeft','rotateRight','deleteObject'].forEach(id=>{document.getElementById(id).disabled=!active});
+ const canSculpt=active&&editableWorld[selectedWorldIndex].type==='terrain';document.getElementById('raiseTerrain').disabled=!canSculpt;document.getElementById('lowerTerrain').disabled=!canSculpt;
+ document.getElementById('undoWorld').disabled=!worldUndoStack.length;
+}
+function selectWorldObject(index){
+ selectedWorldIndex=Number.isInteger(index)&&index>=0&&index<editableWorld.length?index:-1;
+ refreshSelection();
+ refreshScriptObjectPicker();
+}
+function nextWorldObjectName(type){let n=1;while(editableWorld.some(item=>item.name===type+'_'+n))n++;return type+'_'+n;}
+function addWorldObject(item){if(!item.name)item.name=nextWorldObjectName(item.type);return createWorldObject(item,editableWorld.length-1)}
+function refreshScriptObjectPicker(){const select=document.getElementById('scriptObjectSelect');if(!select)return;const previous=select.value;select.innerHTML='<option value="">Choose an object…</option>';editableWorld.forEach((item,index)=>{const option=document.createElement('option');option.value=item.name||item.type+'_'+(index+1);option.textContent=(item.name||item.type)+' · '+item.type;select.appendChild(option)});if([...select.options].some(o=>o.value===previous))select.value=previous;else if(selectedWorldIndex>=0&&editableWorld[selectedWorldIndex])select.value=editableWorld[selectedWorldIndex].name||'';}
+let bloxlyVariables={};
+let bloxlyPlayerData=Object.create(null),bloxlySharedData=Object.create(null),bloxlySharedPoll=null;
+const bloxlyTimers=[];
+let bloxlyUI=null;
+const bloxlyMotions=[];
+function ensureBloxlyUI(){
+ if(bloxlyUI)return bloxlyUI;
+ bloxlyUI=document.createElement('div');bloxlyUI.id='bloxly-script-ui';
+ bloxlyUI.style.cssText='position:fixed;top:90px;left:12px;z-index:20;display:flex;flex-direction:column;gap:7px;max-width:min(260px,75vw);pointer-events:auto';
+ document.body.appendChild(bloxlyUI);return bloxlyUI;
+}
+function getBloxlyUIElement(id){
+ if(typeof id!=='string'||!/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(id))throw new Error('UI id must start with a letter and use up to 32 letters, numbers, _ or -.');
+ return document.getElementById('bloxly-ui-'+id);
+}
+function parseBloxly(source){
+ const tokenPattern=/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|#[0-9a-fA-F]{6}|>=|<=|==|!=|&&|\|\||[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?|[{}()\[\];,.:=<>+*\/%!-]/g;
+ const input=String(source||'');
+ const tokens=input.match(tokenPattern)||[];
+ const clean=input.replace(tokenPattern,'').trim();
+ if(clean)throw new Error('Unexpected characters in script: '+clean.slice(0,24));
+ let p=0;
+ const lineAt=offset=>input.slice(0,offset).split('\n').length;
+ const tokenLines=Array.from(input.matchAll(tokenPattern),m=>lineAt(m.index));
+ let currentLine=1;
+ const peek=()=>tokens[p],take=()=>{if(p<tokens.length)currentLine=tokenLines[p];return tokens[p++]};
+ const expect=t=>{if(take()!==t)throw new Error('Line '+currentLine+': expected "'+t+'" near '+(peek()||'end of script'))};
+ const expression=(min=0)=>{
+  let token=take(),left;
+  if(token===undefined)throw new Error('Expected an expression.');
+  if(token==='!'||token==='-')left={kind:'unary',op:token,right:expression(7)};
+  else if(token==='('){left=expression();expect(')');}
+  else if(token==='['){const items=[];if(peek()!==']'){do{items.push(expression());if(peek()!==',')break;take();}while(true);}expect(']');left={kind:'array',items};}
+  else if(token==='{'){const entries=[];if(peek()!=='}'){do{const key=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key||'')&&!/^[\"']/.test(key||''))throw new Error('Object keys must be names or quoted strings.');const name=/^[\"']/.test(key)?key.slice(1,-1):key;expect(':');entries.push({key:name,value:expression()});if(peek()!==',')break;take();}while(true);}expect('}');left={kind:'object',entries};}
+  else if(/^[\"']/.test(token))left={kind:'literal',value:token.slice(1,-1).replace(/\\n/g,'\n').replace(/\\"/g,'"').replace(/\\'/g,"'")};
+  else if(/^\d/.test(token))left={kind:'literal',value:Number(token)};
+  else if(token==='true'||token==='false'||token==='null')left={kind:'literal',value:token==='null'?null:token==='true'};
+  else if(/^[A-Za-z_]/.test(token)){
+   if(peek()==='('){take();const args=[];if(peek()!==')'){do{args.push(expression());if(peek()!==',')break;take();}while(true);}expect(')');left={kind:'call',name:token,args};}
+   else left={kind:'variable',name:token};
+  }else throw new Error('Line '+currentLine+': invalid expression near "'+token+'".');
+  while(peek()==='.'||peek()==='['){if(take()==='.'){const key=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key||''))throw new Error('Invalid object property.');left={kind:'member',object:left,key};}else{const index=expression();expect(']');left={kind:'index',object:left,index};}}
+  const precedence={'||':1,'&&':2,'==':3,'!=':3,'>':4,'<':4,'>=':4,'<=':4,'+':5,'-':5,'*':6,'/':6,'%':6};
+  while(precedence[peek()]!==undefined&&precedence[peek()]>min){
+   const op=take(),right=expression(precedence[op]);left={kind:'binary',op,left,right};
+  }
+  return left;
+ };
+ const block=()=>{expect('{');const body=statements(true);expect('}');return body;};
+ const statements=(inside=false)=>{
+  const out=[];
+  while(p<tokens.length&&peek()!=='}'){
+   const cmd=take(),statementLine=currentLine,nodeStart=out.length;
+   if(cmd==='when'){
+    const event=take();if(!['start','touch','keyPress','ui'].includes(event))throw new Error('Unknown event "'+event+'".');
+    let target=null;if(peek()==='('){take();const targetExpr=expression();if(targetExpr.kind!=='literal'||typeof targetExpr.value!=='string')throw new Error('Event target must be a quoted string.');target=event==='keyPress'?targetExpr.value.toUpperCase():targetExpr.value;expect(')');}
+    out.push({type:'event',event,target,body:block()});
+   }else if(cmd==='module'){
+    const name=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name||''))throw new Error('Invalid module name.');
+    const body=block();if(body.some(n=>n.type!=='function'))throw new Error('Modules can contain only function declarations.');out.push({type:'module',name,body});
+   }else if(cmd==='use'){
+    const name=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name||''))throw new Error('Invalid module name.');expect(';');out.push({type:'use',name});
+   }else if(cmd==='fn'||cmd==='function'){
+    const name=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name||''))throw new Error('Invalid function name.');
+    expect('(');const params=[];
+    if(peek()!==')'){do{const param=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(param||'')||params.includes(param))throw new Error('Invalid or repeated function parameter.');params.push(param);if(peek()!==',')break;take();}while(true);}
+    expect(')');out.push({type:'function',name,params,body:block()});
+   }else if(cmd==='let'||cmd==='set'){
+    const name=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name||''))throw new Error('Invalid variable name.');
+    let path=null;if(peek()==='.'||peek()==='['){path={kind:'variable',name};while(peek()==='.'||peek()==='['){if(take()==='.'){const key=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key||''))throw new Error('Invalid property name.');path={kind:'member',object:path,key};}else{const index=expression();expect(']');path={kind:'index',object:path,index};}}}
+    expect('=');const val=expression();expect(';');out.push({type:'assign',name,path,val,declare:cmd==='let'});
+   }else if(cmd==='if'){
+    expect('(');const test=expression();expect(')');const yes=block();let no=[];
+    if(peek()==='else'){take();no=block();}
+    out.push({type:'if',test,yes,no});
+   }else if(cmd==='for'){
+    expect('(');if(peek()==='let')take();const variable=take();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(variable||''))throw new Error('Invalid for-loop variable.');expect('in');const iterable=expression();expect(')');out.push({type:'for',variable,iterable,body:block()});
+   }else if(cmd==='break'||cmd==='continue'){
+    expect(';');out.push({type:cmd});
+   }else if(cmd==='repeat'){
+    const count=expression();out.push({type:'repeat',count,body:block()});
+   }else if(cmd==='while'){
+    expect('(');const test=expression();expect(')');out.push({type:'while',test,body:block()});
+   }else if(cmd==='return'){
+    const val=peek()===';'?null:expression();expect(';');out.push({type:'return',val});
+   }else{
+    p--;const expr=expression();expect(';');out.push({type:'expression',expr});
+   }
+   if(out.length>nodeStart)out[out.length-1].line=statementLine;
+  }
+  if(inside&&p>=tokens.length)throw new Error('Missing closing brace.');
+  return out;
+ };
+ const ast=statements();
+ if(p!==tokens.length)throw new Error('Unexpected token "'+peek()+'".');
+ return ast;
+}
+function runBloxlyCode(source,eventName,eventTarget=null){
+ const code=String(source||'');if(code.length>12000)throw new Error('Code is too long (max 12000 characters).');
+ const ast=parseBloxly(code);if(eventName==='validate')return;
+ const functions=Object.create(null),events=[],globals=Object.create(null),modules=Object.create(null),usedModules=new Set();
+ for(const node of ast){if(node.type==='function'){if(functions[node.name])throw new Error('Function already defined: '+node.name);functions[node.name]=node;}else if(node.type==='module'){if(modules[node.name])throw new Error('Module already defined: '+node.name);modules[node.name]=node.body;}else if(node.type==='use')usedModules.add(node.name);else if(node.type==='event')events.push(node);}
+ for(const moduleName of usedModules){if(!modules[moduleName]&&bloxlyPublishedModules[moduleName]){const packageAst=parseBloxly(bloxlyPublishedModules[moduleName]);const packageNode=packageAst.find(n=>n.type==='module'&&n.name===moduleName);if(!packageNode)throw new Error('Published module '+moduleName+' has an invalid declaration.');modules[moduleName]=packageNode.body;}}
+ for(const moduleName of usedModules){if(!modules[moduleName])throw new Error('Module not found: '+moduleName);for(const fn of modules[moduleName]){if(functions[fn.name])throw new Error('Module function conflicts with existing function: '+fn.name);functions[fn.name]=fn;}}
+ let steps=0,depth=0;
+ const tick=()=>{if(++steps>1200)throw new Error('Execution limit reached (1200 steps).');};
+ const lookup=(name,scope)=>name==='score'?score:Object.prototype.hasOwnProperty.call(scope,name)?scope[name]:Object.prototype.hasOwnProperty.call(globals,name)?globals[name]:Object.prototype.hasOwnProperty.call(bloxlyVariables,name)?bloxlyVariables[name]:undefined;
+ const evaluate=(node,scope)=>{
+  if(!node)return null;
+  if(node.kind==='literal')return node.value;
+  if(node.kind==='array')return node.items.map(item=>evaluate(item,scope));
+  if(node.kind==='object'){const value=Object.create(null);for(const entry of node.entries)value[entry.key]=evaluate(entry.value,scope);return value;}
+  if(node.kind==='member'){const object=evaluate(node.object,scope);if(object===null||typeof object!=='object')throw new Error('Cannot read property from a non-object.');if(['__proto__','prototype','constructor'].includes(node.key))throw new Error('Unsafe object property.');return object[node.key]??null;}
+  if(node.kind==='index'){const object=evaluate(node.object,scope),index=evaluate(node.index,scope);if(object===null||typeof object!=='object')throw new Error('Cannot index a non-object.');if(typeof index!=='number'&&typeof index!=='string')throw new Error('Array index or object key must be text or a number.');if(typeof index==='string'&&['__proto__','prototype','constructor'].includes(index))throw new Error('Unsafe object key.');return object[index]??null;}
+  if(node.kind==='variable'){const value=lookup(node.name,scope);if(value===undefined)throw new Error('Variable not defined: '+node.name);return value;}
+  if(node.kind==='unary'){const v=evaluate(node.right,scope);return node.op==='!'?!v:-Number(v);}
+  if(node.kind==='binary'){
+   const a=evaluate(node.left,scope);
+   if(node.op==='&&')return a&&evaluate(node.right,scope);
+   if(node.op==='||')return a||evaluate(node.right,scope);
+   const b=evaluate(node.right,scope);
+   if(node.op==='+')return typeof a==='string'||typeof b==='string'?String(a)+String(b):Number(a)+Number(b);
+   if(node.op==='-')return Number(a)-Number(b);
+   if(node.op==='*')return Number(a)*Number(b);
+   if(node.op==='/'){if(Number(b)===0)throw new Error('Cannot divide by zero.');return Number(a)/Number(b);}
+   if(node.op==='%'){if(Number(b)===0)throw new Error('Cannot divide by zero.');return Number(a)%Number(b);}
+   if(node.op==='==')return a===b;
+   if(node.op==='!=')return a!==b;
+   if(node.op==='>')return a>b;
+   if(node.op==='<')return a<b;
+   if(node.op==='>=')return a>=b;
+   if(node.op==='<=')return a<=b;
+  }
+  if(node.kind==='call')return invoke(node.name,node.args.map(arg=>evaluate(arg,scope)),scope);
+  return null;
+ };
+ const findObjects=target=>{
+  if(typeof target!=='string')throw new Error('Object name must be text.');
+  const matches=[...worldGroups.entries()].filter(([index])=>editableWorld[index]?.type===target||editableWorld[index]?.name===target);
+  if(!matches.length)throw new Error('No world object found with name or type: '+target);
+  return matches;
+ };
+ const invoke=(name,args,scope)=>{
+  tick();
+  const one=(count)=>{if(args.length!==count)throw new Error(name+'() expects '+count+' argument(s).');};
+  if(name==='debug'){one(1);let output;try{output=JSON.stringify(args[0]);}catch{output=String(args[0]);}document.getElementById('codeMessage').textContent='DEBUG · '+String(output??args[0]).slice(0,500);return args[0];}
+  if(name==='assert'){if(args.length<1||args.length>2)throw new Error('assert(condition,message?) expects one or two arguments.');if(!args[0])throw new Error(args.length===2?String(args[1]):'Assertion failed.');return true;}
+  if(name==='text'){one(1);return String(args[0]??'');}
+  if(name==='number'){one(1);const value=Number(args[0]);if(!Number.isFinite(value))throw new Error('number() could not convert this value.');return value;}
+  if(name==='upper'||name==='lower'||name==='trim'){one(1);if(typeof args[0]!=='string')throw new Error(name+'() needs text.');return name==='upper'?args[0].toUpperCase():name==='lower'?args[0].toLowerCase():args[0].trim();}
+  if(name==='substring'){if(args.length<2||args.length>3||typeof args[0]!=='string')throw new Error('substring(text,start,end?) needs text and indexes.');const start=Number(args[1]),end=args.length===3?Number(args[2]):undefined;if(!Number.isInteger(start)||end!==undefined&&!Number.isInteger(end))throw new Error('substring indexes must be integers.');return args[0].slice(start,end);}
+  if(name==='split'){if(args.length<1||args.length>2||typeof args[0]!=='string')throw new Error('split(text,separator?) needs text.');const result=args[0].split(args.length===2?String(args[1]):'');if(result.length>500)throw new Error('split() result exceeds 500 items.');return result;}
+  if(name==='join'){if(args.length<1||args.length>2||!Array.isArray(args[0]))throw new Error('join(array,separator?) needs an array.');return args[0].map(value=>String(value??'')).join(args.length===2?String(args[1]):',');}
+  if(name==='reverse'){one(1);if(Array.isArray(args[0]))return [...args[0]].reverse();if(typeof args[0]==='string')return [...args[0]].reverse().join('');throw new Error('reverse() needs an array or text.');}
+  if(name==='sort'){one(1);if(!Array.isArray(args[0]))throw new Error('sort() needs an array.');return [...args[0]].sort((a,b)=>typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b)));}
+  if(name==='length'){one(1);if(typeof args[0]==='string'||Array.isArray(args[0]))return args[0].length;if(args[0]&&typeof args[0]==='object')return Object.keys(args[0]).length;throw new Error('length() needs text, an array or an object.');}
+  if(name==='push'){one(2);if(!Array.isArray(args[0]))throw new Error('push() needs an array.');if(args[0].length>=500)throw new Error('Array limit reached (500 items).');args[0].push(args[1]);return args[0].length;}
+  if(name==='pop'){one(1);if(!Array.isArray(args[0]))throw new Error('pop() needs an array.');return args[0].pop()??null;}
+  if(name==='keys'){one(1);if(!args[0]||typeof args[0]!=='object'||Array.isArray(args[0]))throw new Error('keys() needs an object.');return Object.keys(args[0]);}
+  if(name==='has'){one(2);if(!args[0]||typeof args[0]!=='object')throw new Error('has() needs an array or object.');return Object.prototype.hasOwnProperty.call(args[0],args[1]);}
+  if(name==='removeAt'){one(2);if(!Array.isArray(args[0]))throw new Error('removeAt() needs an array.');const index=Number(args[1]);if(!Number.isInteger(index)||index<0||index>=args[0].length)throw new Error('removeAt() index is out of range.');return args[0].splice(index,1)[0];}
+  if(name==='insertAt'){one(3);if(!Array.isArray(args[0]))throw new Error('insertAt() needs an array.');const index=Number(args[1]);if(!Number.isInteger(index)||index<0||index>args[0].length||args[0].length>=500)throw new Error('insertAt() index is invalid or array is full.');args[0].splice(index,0,args[2]);return args[0].length;}
+  if(name==='contains'){one(2);if(typeof args[0]==='string')return args[0].includes(String(args[1]));if(Array.isArray(args[0]))return args[0].includes(args[1]);throw new Error('contains() needs text or an array.');}
+  if(name==='cancelTimers'){one(0);for(const timer of bloxlyTimers){clearTimeout(timer);clearInterval(timer);}bloxlyTimers.length=0;return null;}
+  if(name==='random'){one(2);const a=Number(args[0]),b=Number(args[1]);if(!Number.isFinite(a)||!Number.isFinite(b)||b<a)throw new Error('random(min,max) needs valid numbers.');return a+Math.random()*(b-a);}
+  if(['abs','floor','ceil','round','sqrt','min','max','clamp'].includes(name)){
+   const values=args.map(Number);if(!values.every(Number.isFinite))throw new Error(name+'() accepts numbers only.');
+   if(name==='abs'){one(1);return Math.abs(values[0]);}
+   if(name==='floor'){one(1);return Math.floor(values[0]);}
+   if(name==='ceil'){one(1);return Math.ceil(values[0]);}
+   if(name==='round'){one(1);return Math.round(values[0]);}
+   if(name==='sqrt'){one(1);if(values[0]<0)throw new Error('sqrt() needs a non-negative number.');return Math.sqrt(values[0]);}
+   if(name==='min'){if(!args.length)throw new Error('min() needs values.');return Math.min(...values);}
+   if(name==='max'){if(!args.length)throw new Error('max() needs values.');return Math.max(...values);}
+   one(3);return Math.max(values[1],Math.min(values[2],values[0]));
+  }
+  if(name==='dataGet'){one(1);if(!experienceId)throw new Error('Save this experience before using player data.');if(typeof args[0]!=='string')throw new Error('dataGet() key must be text.');return bloxlyPlayerData[args[0]]??null;}
+  if(name==='dataSet'){one(2);if(!experienceId)throw new Error('Save this experience before using player data.');if(typeof args[0]!=='string'||args[0].length>40)throw new Error('dataSet() key must be text up to 40 characters.');bloxlyPlayerData[args[0]]=args[1];serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/data',{method:'PUT',body:JSON.stringify({key:args[0],value:args[1]})}).catch(err=>{document.getElementById('codeMessage').textContent='Data save error: '+err.message});return args[1];}
+  if(name==='sharedGet'){one(1);if(!experienceId)throw new Error('Save this experience before using shared data.');if(typeof args[0]!=='string')throw new Error('sharedGet() key must be text.');return bloxlySharedData[args[0]]??null;}
+  if(name==='sharedAdd'){one(2);if(!experienceId)throw new Error('Save this experience before using shared data.');if(typeof args[0]!=='string')throw new Error('sharedAdd() key must be text.');const amount=Number(args[1]);if(!Number.isFinite(amount)||Math.abs(amount)>1000)throw new Error('sharedAdd() amount must be between -1000 and 1000.');const predicted=(Number(bloxlySharedData[args[0]])||0)+amount;bloxlySharedData[args[0]]=predicted;if(realtimeSocket&&realtimeSocket.readyState===WebSocket.OPEN)realtimeSocket.send(JSON.stringify({type:'sharedAdd',key:args[0],amount}));else serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/shared/increment',{method:'POST',body:JSON.stringify({key:args[0],amount})}).then(result=>{bloxlySharedData[args[0]]=result.value;}).catch(err=>{document.getElementById('codeMessage').textContent='Shared counter error: '+err.message});return predicted;}
+  if(name==='sharedSet'){one(2);if(!experienceId)throw new Error('Save this experience before using shared data.');if(typeof args[0]!=='string'||args[0].length>40)throw new Error('sharedSet() key must be text up to 40 characters.');let encoded;try{encoded=JSON.stringify(args[1])}catch{throw new Error('sharedSet() value must be JSON data.')}if(encoded===undefined||encoded.length>4096)throw new Error('sharedSet() value must be JSON up to 4 KB.');bloxlySharedData[args[0]]=args[1];if(realtimeSocket&&realtimeSocket.readyState===WebSocket.OPEN)realtimeSocket.send(JSON.stringify({type:'sharedSet',key:args[0],value:args[1]}));else serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/shared',{method:'PUT',body:JSON.stringify({key:args[0],value:args[1]})}).catch(err=>{document.getElementById('codeMessage').textContent='Shared data error: '+err.message});return args[1];}
+  if(name==='uiText'){one(2);const root=ensureBloxlyUI();let el=getBloxlyUIElement(args[0]);if(!el){el=document.createElement('div');el.id='bloxly-ui-'+args[0];el.style.cssText='padding:8px 11px;border-radius:9px;background:#151d2add;color:white;font:13px system-ui;border:1px solid #ffffff33';root.appendChild(el);}el.textContent=String(args[1]).slice(0,180);return null;}
+  if(name==='uiButton'){one(2);const root=ensureBloxlyUI();let el=getBloxlyUIElement(args[0]);if(el&&el.tagName!=='BUTTON')throw new Error('That UI id is already used by a different UI element.');if(!el){el=document.createElement('button');el.id='bloxly-ui-'+args[0];el.type='button';el.style.cssText='padding:9px 12px;border-radius:9px;background:#347bd8;color:white;border:0;font-weight:700';root.appendChild(el);}el.textContent=String(args[1]).slice(0,50);el.onclick=()=>{try{runBloxlyCode(code,'ui',args[0]);}catch(err){document.getElementById('codeMessage').textContent='UI event error: '+err.message}};return null;}
+  if(name==='uiShow'||name==='uiHide'){one(1);const el=getBloxlyUIElement(args[0]);if(el)el.style.display=name==='uiShow'?'':'none';return null;}
+  if(name==='uiRemove'){one(1);const el=getBloxlyUIElement(args[0]);if(el)el.remove();return null;}
+  if(name==='playerX'){one(0);return Number(player.position.x.toFixed(3));}
+  if(name==='playerZ'){one(0);return Number(player.position.z.toFixed(3));}
+
+  if(name==='say'){one(1);document.getElementById('codeMessage').textContent=String(args[0]).slice(0,180);return null;}
+  if(name==='points'){one(1);const v=Number(args[0]);if(!Number.isFinite(v)||Math.abs(v)>1000)throw new Error('points() accepts a number from -1000 to 1000.');score=Math.max(0,score+v);refreshScoreDisplay();return score;}
+  if(name==='sky'){one(1);if(typeof args[0]!=='string'||!/^#[0-9a-fA-F]{6}$/.test(args[0]))throw new Error('sky() needs a hex color.');scene.background=new THREE.Color(args[0]);return null;}
+  if(name==='teleport'){one(2);const x=Number(args[0]),z=Number(args[1]);if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>19||Math.abs(z)>19)throw new Error('teleport(x,z) coordinates must be between -19 and 19.');player.position.x=x;player.position.z=z;return null;}
+  if(name==='jump'){one(0);jump();return null;}
+  if(name==='paint'){one(2);if(typeof args[1]!=='string'||!/^#[0-9a-fA-F]{6}$/.test(args[1]))throw new Error('paint() needs a hex color.');for(const [index,group] of findObjects(args[0])){group.traverse(child=>{if(child.isMesh&&child.material&&child.material.color){child.material=child.material.clone();child.material.color.set(args[1]);}});editableWorld[index].color=args[1];}return null;}
+  if(name==='hide'||name==='show'){one(1);for(const [,group] of findObjects(args[0]))group.visible=name==='show';return null;}
+  if(name==='move'){one(3);const dx=Number(args[1]),dz=Number(args[2]);if(!Number.isFinite(dx)||!Number.isFinite(dz)||Math.abs(dx)>10||Math.abs(dz)>10)throw new Error('move() offsets must be between -10 and 10.');for(const [index,group] of findObjects(args[0])){const item=editableWorld[index];item.x=Math.max(-20,Math.min(20,item.x+dx));item.z=Math.max(-20,Math.min(20,item.z+dz));group.position.set(item.x,item.y,item.z);}return null;}
+  if(name==='resize'){one(2);const factor=Number(args[1]);if(!Number.isFinite(factor)||factor<.1||factor>4)throw new Error('resize() factor must be between 0.1 and 4.');for(const [index,group] of findObjects(args[0])){const item=editableWorld[index];item.scale=Math.max(.1,Math.min(4,(Number(item.scale)||1)*factor));group.scale.setScalar(item.scale);}return null;}
+  if(name==='rotate'){one(2);const degrees=Number(args[1]);if(!Number.isFinite(degrees)||Math.abs(degrees)>3600)throw new Error('rotate() accepts degrees from -3600 to 3600.');for(const [index,group] of findObjects(args[0])){const item=editableWorld[index];item.rotation=(Number(item.rotation)||0)+degrees*Math.PI/180;group.rotation.y=item.rotation;}return null;}
+  if(name==='glide'){one(4);const dx=Number(args[1]),dz=Number(args[2]),duration=Number(args[3]);if(!Number.isFinite(dx)||!Number.isFinite(dz)||Math.abs(dx)>10||Math.abs(dz)>10||!Number.isFinite(duration)||duration<.1||duration>30)throw new Error('glide() needs offsets -10..10 and duration 0.1..30 seconds.');for(const [index,group] of findObjects(args[0])){for(let i=bloxlyMotions.length-1;i>=0;i--)if(bloxlyMotions[i].index===index)bloxlyMotions.splice(i,1);const item=editableWorld[index];bloxlyMotions.push({index,group,fromX:item.x,fromZ:item.z,toX:Math.max(-20,Math.min(20,item.x+dx)),toZ:Math.max(-20,Math.min(20,item.z+dz)),duration,elapsed:0,lastTime:performance.now()});}return null;}
+  if(name==='stopMotion'){one(1);const matches=findObjects(args[0]);for(const [index,group] of matches){for(let i=bloxlyMotions.length-1;i>=0;i--)if(bloxlyMotions[i].index===index)bloxlyMotions.splice(i,1);const item=editableWorld[index];item.x=group.position.x;item.z=group.position.z;}return null;}
+  if(functions[name]){
+   const fn=functions[name];if(args.length!==fn.params.length)throw new Error(name+'() expects '+fn.params.length+' argument(s).');if(depth>=12)throw new Error('Function nesting limit reached (12).');
+   const local=Object.create(scope);fn.params.forEach((param,i)=>local[param]=args[i]);depth++;
+   try{const result=execute(fn.body,local);return result&&result.returned?result.value:null;}finally{depth--;}
+  }
+  throw new Error('Unknown function or command: '+name+'().');
+ };
+ const execute=(nodes,scope)=>{
+  for(const n of nodes){tick();try{
+   if(n.type==='assign'){
+    const value=evaluate(n.val,scope);if(typeof value==='number'&&!Number.isFinite(value))throw new Error('Variable must be a finite number.');
+    if(!n.path){if(n.declare)scope[n.name]=value;else{let target=scope;while(target&&!Object.prototype.hasOwnProperty.call(target,n.name))target=Object.getPrototypeOf(target);if(!target&&Object.prototype.hasOwnProperty.call(globals,n.name))target=globals;if(!target&&Object.prototype.hasOwnProperty.call(bloxlyVariables,n.name))target=bloxlyVariables;if(!target)throw new Error('Cannot set an undeclared variable: '+n.name);target[n.name]=value;}}
+    else{const parentNode=n.path.kind==='member'||n.path.kind==='index'?n.path.object:null;const key=n.path.kind==='member'?n.path.key:n.path.kind==='index'?evaluate(n.path.index,scope):null;const parent=parentNode?evaluate(parentNode,scope):null;if(!parent||typeof parent!=='object'||typeof key==='string'&&['__proto__','prototype','constructor'].includes(key))throw new Error('Invalid assignment target.');if(Array.isArray(parent)&&(key==='length'||typeof key==='number'&&(!Number.isInteger(key)||key<0||key>499)))throw new Error('Array index must be from 0 to 499; array length cannot be assigned.');parent[key]=value;}
+   }
+   else if(n.type==='expression')evaluate(n.expr,scope);
+   else if(n.type==='if'){const result=execute(evaluate(n.test,scope)?n.yes:n.no,scope);if(result?.returned||result?.break||result?.continue)return result;}
+   else if(n.type==='for'){const values=evaluate(n.iterable,scope);if(!Array.isArray(values)&&typeof values!=='string')throw new Error('for...in needs an array or text.');if(values.length>100)throw new Error('for loop limit reached (100 iterations).');for(const value of values){const iterationScope=Object.create(scope);iterationScope[n.variable]=value;const result=execute(n.body,iterationScope);if(result?.returned)return result;if(result?.break)break;if(result?.continue)continue;}}
+   else if(n.type==='break')return {break:true};
+   else if(n.type==='continue')return {continue:true};
+   else if(n.type==='repeat'){const count=Number(evaluate(n.count,scope));if(!Number.isInteger(count)||count<0||count>100)throw new Error('repeat count must be an integer from 0 to 100.');for(let i=0;i<count;i++){const result=execute(n.body,scope);if(result?.returned)return result;if(result?.break)break;if(result?.continue)continue;}}
+   else if(n.type==='while'){let loops=0;while(evaluate(n.test,scope)){if(++loops>100)throw new Error('while loop limit reached (100 iterations).');const result=execute(n.body,scope);if(result?.returned)return result;if(result?.break)break;if(result?.continue)continue;}}
+   else if(n.type==='after'||n.type==='every'){const seconds=Number(evaluate(n.delay,scope));if(!Number.isFinite(seconds)||seconds<.1||seconds>3600)throw new Error(n.type+' delay must be between 0.1 and 3600 seconds.');if(bloxlyTimers.length>=20)throw new Error('Timer limit reached (20 active timers).');const callback=()=>{try{execute(n.body,scope)}catch(err){document.getElementById('codeMessage').textContent='Timer error: '+err.message}};if(n.type==='after')bloxlyTimers.push(setTimeout(callback,seconds*1000));else{if(seconds<1)throw new Error('every interval must be at least 1 second.');bloxlyTimers.push(setInterval(callback,seconds*1000));}}
+   else if(n.type==='return')return {returned:true,value:n.val?evaluate(n.val,scope):null};
+  }catch(error){if(String(error.message).startsWith('Line '))throw error;throw new Error('Line '+(n.line||'?')+': '+error.message)}}
+  return null;
+ };
+ if(eventName==='start'){for(const timer of bloxlyTimers){clearTimeout(timer);clearInterval(timer);}bloxlyTimers.length=0;for(const node of ast)if(!['function','event','module','use'].includes(node.type))execute([node],globals);}
+ Object.assign(bloxlyVariables,globals);
+ for(const event of events)if(event.event===eventName&&(!event.target||event.target===eventTarget||editableWorld.some(item=>(item.name===event.target||item.type===event.target)&&item.name===eventTarget)))execute(event.body,bloxlyVariables);
+ Object.assign(bloxlyVariables,globals);
+}
+async function loadPublishedScriptModules(source){
+ const names=[...String(source||'').matchAll(/\buse\s+([A-Za-z_][A-Za-z0-9_]*)\s*;/g)].map(match=>match[1]);
+ const unique=[...new Set(names)];
+ const loaded=Object.create(null);
+ await Promise.all(unique.map(async name=>{
+  const result=await serverRequest('/api/script-modules/'+encodeURIComponent(name));
+  if(!result.module||typeof result.module.source!=='string')throw new Error('Published module '+name+' could not be loaded.');
+  loaded[name]=result.module.source;
+ }));
+ Object.assign(bloxlyPublishedModules,loaded);
+}
+async function loadExperienceWorld(){
+ if(!experienceId)return;
+ try{
+  const d=await serverRequest('/api/experiences/'+encodeURIComponent(experienceId));
+  editableWorld=Array.isArray(d.world)?d.world.map((item,index,all)=>({...item,name:item.name||item.type+'_'+(all.slice(0,index+1).filter(o=>o.type===item.type).length),scale:Number.isFinite(item.scale)?item.scale:1})):[];
+  experienceCode=typeof d.code==='string'?d.code:'';document.getElementById('gameCode').value=experienceCode;
+  bloxlyPlayerData=Object.create(null);bloxlySharedData=Object.create(null);
+  if(bloxlySharedPoll){clearInterval(bloxlySharedPoll);bloxlySharedPoll=null;}
+  if(playerAccount){
+   try{const saved=await serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/data');bloxlyPlayerData=saved.data||Object.create(null);}catch{}
+   try{const shared=await serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/shared');bloxlySharedData=shared.data||Object.create(null);}catch{}
+   bloxlySharedPoll=setInterval(async()=>{try{const shared=await serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/shared');bloxlySharedData=shared.data||Object.create(null);}catch{}},5000);
+  }
+  editableWorld.forEach((item,index)=>createWorldObject(item,index));refreshScriptObjectPicker();
+  experienceOwner=!!playerAccount&&d.experience.creatorId===playerAccount.id;
+  if(experienceOwner)worldEditor.style.display='block';
+  document.getElementById('editorMessage').textContent=experienceOwner?'Creator mode enabled · '+editableWorld.length+' objects.':'Playing community experience.';
+  refreshSelection();
+  loadExperienceLeaderboard();
+  if(experienceCode){try{await loadPublishedScriptModules(experienceCode);runBloxlyCode(experienceCode,'start')}catch(e){document.getElementById('codeMessage').textContent='Script error: '+e.message}}
+ }catch(e){serverStatus.textContent=e.message}
+}
+function paintTerrainAtPointer(){
+ if(selectedWorldIndex<0)return;const item=editableWorld[selectedWorldIndex];if(item.type!=='terrain')return;
+ const group=worldGroups.get(selectedWorldIndex);if(!group)return;
+ const hits=editorRaycaster.intersectObjects(group.children,true);if(!hits.length)return;
+ const local=group.worldToLocal(hits[0].point.clone()),mesh=group.children.find(child=>child.isMesh);if(!mesh)return;
+ const positions=mesh.geometry.attributes.position,heights=item.heights||(item.heights=Array.from({length:positions.count},(_,i)=>positions.getY(i)));
+ const radius=Number(document.getElementById('brushSize').value)||.65,direction=document.getElementById('brushMode').value==='lower'?-1:1;
+ for(let i=0;i<positions.count;i++){const dx=positions.getX(i)-local.x,dz=positions.getZ(i)-local.z,d=Math.hypot(dx,dz);if(d>radius)continue;const falloff=1-(d/radius),next=Math.max(0,Math.min(1,positions.getY(i)+direction*.045*falloff));positions.setY(i,next);heights[i]=next;}
+ positions.needsUpdate=true;mesh.geometry.computeVertexNormals();document.getElementById('editorMessage').textContent='Terrain brush · '+document.getElementById('brushMode').value+' · unsaved';
+}
+function updateEditorPointer(event){
+ const rect=renderer.domElement.getBoundingClientRect();
+ editorPointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+ editorPointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+ editorRaycaster.setFromCamera(editorPointer,camera);
+}
+renderer.domElement.addEventListener('pointerdown',event=>{
+ if(!experienceOwner||worldEditor.style.display==='none')return;
+ updateEditorPointer(event);
+ const hits=editorRaycaster.intersectObjects([...worldGroups.values()],true);
+ if(hits.length){
+  selectWorldObject(hits[0].object.userData.worldIndex);
+  if(editableWorld[selectedWorldIndex]?.type==='terrain'&&document.getElementById('terrainBrush').checked){pushWorldUndo();worldSculpting=true;renderer.domElement.setPointerCapture?.(event.pointerId);paintTerrainAtPointer();event.preventDefault();return;}
+  pushWorldUndo();worldDragging=true;
+  dragPlane.constant=-editableWorld[selectedWorldIndex].y;
+  renderer.domElement.setPointerCapture?.(event.pointerId);
+  event.preventDefault();
+ }else selectWorldObject(-1);
+});
+renderer.domElement.addEventListener('pointermove',event=>{
+ if(worldSculpting){updateEditorPointer(event);paintTerrainAtPointer();return;}
+ if(!worldDragging||selectedWorldIndex<0)return;
+ updateEditorPointer(event);
+ if(!editorRaycaster.ray.intersectPlane(dragPlane,dragPoint))return;
+ const item=editableWorld[selectedWorldIndex],group=worldGroups.get(selectedWorldIndex);
+ item.x=Math.max(-20,Math.min(20,Math.round(dragPoint.x*2)/2));
+ item.z=Math.max(-20,Math.min(20,Math.round(dragPoint.z*2)/2));
+ group.position.set(item.x,item.y,item.z);refreshSelection();
+ document.getElementById('editorMessage').textContent='Dragging · snapped to 0.5 units · unsaved';
+});
+function finishWorldDrag(){if(worldSculpting){worldSculpting=false;document.getElementById('editorMessage').textContent='Terrain sculpted · unsaved';return;}if(!worldDragging)return;worldDragging=false;document.getElementById('editorMessage').textContent=editableWorld.length+' objects · unsaved';}
+renderer.domElement.addEventListener('pointerup',finishWorldDrag);
+renderer.domElement.addEventListener('pointercancel',finishWorldDrag);
+document.querySelectorAll('[data-add]').forEach(button=>button.addEventListener('click',()=>{
+ if(!experienceOwner)return;
+ if(editableWorld.length>=100){document.getElementById('editorMessage').textContent='World limit reached (100 objects).';return}
+ const type=button.dataset.add;
+ const item={type,name:nextWorldObjectName(type),color:type==='terrain'?'#69b96d':undefined,height:type==='terrain' ? 0.35 : undefined,x:Math.max(-18,Math.min(18,Math.round(player.position.x+((Math.random()-.5)*5)))),y:0,z:Math.max(-18,Math.min(18,Math.round(player.position.z-4+((Math.random()-.5)*5)))),scale:1,rotation:0};
+ pushWorldUndo();editableWorld.push(item);const index=editableWorld.length-1;createWorldObject(item,index);selectWorldObject(index);refreshScriptObjectPicker();
+ document.getElementById('editorMessage').textContent=editableWorld.length+' objects · unsaved';
+}));
+function editSelected(mutator){
+ if(selectedWorldIndex<0)return;
+ pushWorldUndo();const item=editableWorld[selectedWorldIndex];mutator(item);
+ item.x=Math.max(-20,Math.min(20,item.x));item.z=Math.max(-20,Math.min(20,item.z));
+ item.scale=Math.max(.5,Math.min(3,Number(item.scale)||1));
+ item.rotation=((Number(item.rotation)||0)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+ const group=worldGroups.get(selectedWorldIndex);
+ group.position.set(item.x,item.y,item.z);group.scale.setScalar(item.scale);group.rotation.y=item.rotation;
+ refreshSelection();
+ document.getElementById('editorMessage').textContent=editableWorld.length+' objects · unsaved';
+}
+document.getElementById('moveLeft').addEventListener('click',()=>editSelected(item=>item.x-=1));
+document.getElementById('moveRight').addEventListener('click',()=>editSelected(item=>item.x+=1));
+document.getElementById('moveForward').addEventListener('click',()=>editSelected(item=>item.z-=1));
+document.getElementById('moveBack').addEventListener('click',()=>editSelected(item=>item.z+=1));
+document.getElementById('scaleDown').addEventListener('click',()=>editSelected(item=>item.scale=(Number(item.scale)||1)-.25));
+document.getElementById('scaleUp').addEventListener('click',()=>editSelected(item=>item.scale=(Number(item.scale)||1)+.25));
+document.getElementById('rotateLeft').addEventListener('click',()=>editSelected(item=>item.rotation=(Number(item.rotation)||0)-Math.PI/12));
+document.getElementById('rotateRight').addEventListener('click',()=>editSelected(item=>item.rotation=(Number(item.rotation)||0)+Math.PI/12));
+document.getElementById('deleteObject').addEventListener('click',()=>{
+ if(selectedWorldIndex<0)return;
+ pushWorldUndo();const group=worldGroups.get(selectedWorldIndex);if(group)scene.remove(group);
+ editableWorld.splice(selectedWorldIndex,1);worldGroups.clear();
+ for(let i=0;i<editableWorld.length;i++)createWorldObject(editableWorld[i],i);
+ selectedWorldIndex=-1;refreshSelection();
+ document.getElementById('editorMessage').textContent=editableWorld.length+' objects · unsaved';
+});
+document.getElementById('undoWorld').addEventListener('click',undoWorldEdit);
+function sculptSelectedTerrain(amount){
+ if(selectedWorldIndex<0)return;const item=editableWorld[selectedWorldIndex];if(item.type!=='terrain')return;
+ pushWorldUndo();item.height=Math.max(.05,Math.min(.9,(Number(item.height)||.35)+amount));
+ const group=worldGroups.get(selectedWorldIndex),mesh=group?.children.find(child=>child.isMesh);if(!mesh)return;
+ mesh.geometry.dispose();const geometry=new THREE.PlaneGeometry(4,4,40,40),positions=geometry.attributes.position;
+ for(let i=0;i<positions.count;i++){const x=positions.getX(i),z=positions.getY(i);positions.setZ(i,item.height*Math.exp(-(x*x+z*z)*1.15));}
+ geometry.computeVertexNormals();geometry.rotateX(-Math.PI/2);mesh.geometry=geometry;
+ document.getElementById('editorMessage').textContent='Terrain height: '+item.height.toFixed(2)+' · unsaved';refreshSelection();
+}
+document.getElementById('raiseTerrain').addEventListener('click',()=>sculptSelectedTerrain(.1));
+document.getElementById('lowerTerrain').addEventListener('click',()=>sculptSelectedTerrain(-.1));
+document.getElementById('applyObjectColor').addEventListener('click',()=>{
+ if(selectedWorldIndex<0)return;
+ const color=document.getElementById('objectColor').value;
+ if(!/^#[0-9a-fA-F]{6}$/.test(color))return;
+ pushWorldUndo();const item=editableWorld[selectedWorldIndex];item.color=color;
+ const group=worldGroups.get(selectedWorldIndex);
+ group.traverse(child=>{if(child.isMesh&&child.material&&child.material.color){child.material=child.material.clone();child.material.color.set(color);}});
+ document.getElementById('editorMessage').textContent='Color applied · unsaved';
+});
+
+document.getElementById('saveWorld').addEventListener('click',async()=>{
+ try{const d=await serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/world',{method:'PATCH',body:JSON.stringify({world:editableWorld})});document.getElementById('editorMessage').textContent='Saved! '+d.objects+' objects.'}
+ catch(e){document.getElementById('editorMessage').textContent=e.message}
+});
+function insertScriptSnippet(snippet){const area=document.getElementById('gameCode');const start=area.selectionStart,end=area.selectionEnd;area.setRangeText(snippet,start,end,'end');area.focus();document.getElementById('codeMessage').textContent='Snippet inserted. Edit it, then run or save your script.';}
+function selectedScriptObject(){const name=document.getElementById('scriptObjectSelect').value;if(!name){document.getElementById('codeMessage').textContent='Choose an object first.';return null;}return name;}
+document.getElementById('scriptObjectSelect').addEventListener('change',e=>{const index=editableWorld.findIndex(item=>(item.name||'')===e.target.value);if(index>=0)selectWorldObject(index)});
+document.getElementById('insertTouchEvent').addEventListener('click',()=>{const name=selectedScriptObject();if(name)insertScriptSnippet('\nwhen touch("'+name+'") {\n  say("Touched '+name+'!");\n}\n');});
+document.getElementById('insertHideAction').addEventListener('click',()=>{const name=selectedScriptObject();if(name)insertScriptSnippet('hide("'+name+'");\n');});
+document.getElementById('insertMoveAction').addEventListener('click',()=>{const name=selectedScriptObject();if(name)insertScriptSnippet('move("'+name+'", 1, 0);\n');});
+document.getElementById('insertResizeAction').addEventListener('click',()=>{const name=selectedScriptObject();if(name)insertScriptSnippet('resize("'+name+'", 1.2);\n');});
+document.getElementById('insertRotateAction').addEventListener('click',()=>{const name=selectedScriptObject();if(name)insertScriptSnippet('rotate("'+name+'", 45);\n');});
+document.getElementById('insertGlideAction').addEventListener('click',()=>{const name=selectedScriptObject();if(name)insertScriptSnippet('glide("'+name+'", 3, 0, 2);\n');});
+document.getElementById('insertFunction').addEventListener('click',()=>insertScriptSnippet('fn reward(amount) {\n  points(amount);\n  return amount;\n}\n'));
+document.getElementById('insertIf').addEventListener('click',()=>insertScriptSnippet('if (score >= 10) {\n  say("Great job!");\n} else {\n  say("Keep trying!");\n}\n'));
+document.getElementById('insertRepeat').addEventListener('click',()=>insertScriptSnippet('repeat 3 {\n  points(1);\n}\n'));
+document.getElementById('insertSay').addEventListener('click',()=>insertScriptSnippet('say("Hello, player!");\n'));
+document.getElementById('insertPoints').addEventListener('click',()=>insertScriptSnippet('points(5);\n'));
+document.getElementById('insertUI').addEventListener('click',()=>insertScriptSnippet('uiButton("play", "Play");\nwhen ui("play") {\n  say("Button pressed!");\n}\n'));
+document.getElementById('insertData').addEventListener('click',()=>insertScriptSnippet('dataSet("bestScore", 100);\nlet savedScore = dataGet("bestScore");\nsay(savedScore);\n'));
+document.getElementById('insertTimer').addEventListener('click',()=>insertScriptSnippet('after 3 {\n  say("3 seconds passed!");\n}\n'));
+document.getElementById('insertLoop').addEventListener('click',()=>insertScriptSnippet('let items = ["tree", "rock", "coin"];\nfor (let item in items) {\n  say(item);\n}\n'));
+document.getElementById('insertArray').addEventListener('click',()=>insertScriptSnippet('let playerData = {name: "Player", inventory: ["key", "map"]};\npush(playerData.inventory, "coin");\nsay(playerData.name);\n'));
+
+
+
+document.getElementById('runGameCode').addEventListener('click',async()=>{try{const code=document.getElementById('gameCode').value;await loadPublishedScriptModules(code);runBloxlyCode(code,'start');document.getElementById('codeMessage').textContent='Code ran successfully.'}catch(e){document.getElementById('codeMessage').textContent='Error: '+e.message}});
+document.getElementById('saveGameCode').addEventListener('click',async()=>{try{const code=document.getElementById('gameCode').value;runBloxlyCode(code,'validate');await serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/code',{method:'PATCH',body:JSON.stringify({code})});experienceCode=code;document.getElementById('codeMessage').textContent='Code saved to your experience.'}catch(e){document.getElementById('codeMessage').textContent='Error: '+e.message}});
+document.getElementById('publishScriptModule').addEventListener('click',async()=>{
+ try{
+  const source=document.getElementById('gameCode').value.trim(),ast=parseBloxly(source);
+  if(ast.length!==1||ast[0].type!=='module')throw new Error('Put one complete module declaration in the editor before publishing.');
+  const name=ast[0].name;
+  if(name!==name.toLowerCase()||!/^[a-z][a-z0-9_]{2,31}$/.test(name))throw new Error('Module names must be 3–32 lowercase letters, numbers or underscores.');
+  const description=prompt('Write a short description for '+name+' (optional):')||'';
+  const result=await serverRequest('/api/script-modules',{method:'POST',body:JSON.stringify({name,description,source})});
+  bloxlyPublishedModules[name]=source;
+  document.getElementById('codeMessage').textContent='Published '+name+' v'+result.module.version+'. Other creators can add: use '+name+';';
+ }catch(e){document.getElementById('codeMessage').textContent='Publish error: '+e.message}
+});
+document.getElementById('browseScriptModules').addEventListener('click',async()=>{
+ try{
+  const result=await serverRequest('/api/script-modules');
+  const modules=result.modules||[];
+  document.getElementById('codeMessage').textContent=modules.length?modules.map(item=>item.name+' v'+item.version+' · by '+item.creator.username+' — use '+item.name+';').join(' | '):'No published modules yet. Publish the first one!';
+ }catch(e){document.getElementById('codeMessage').textContent='Could not browse modules: '+e.message}
+});
+document.getElementById('closeEditor').addEventListener('click',()=>{worldEditor.style.display='none';selectionRing.visible=false;selectedWorldIndex=-1});
+
+
+const remotePlayers=new Map();
+function makeRemote(p){const group=new THREE.Group();const shirt=mat(p.avatar?.shirt||0xe84b55),skin=mat(p.avatar?.skin||0xf1c49b),pants=mat(p.avatar?.pants||0x263344);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.55,6,12),shirt);body.position.y=1.35;group.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),skin);head.position.y=2.15;group.add(head);const legs=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.48,5,10),pants);legs.position.set(0,.52,0);group.add(legs);const label=document.createElement('div');label.textContent=p.displayName||p.username;label.style.cssText='position:absolute;background:#171b24cc;color:white;padding:4px 7px;border-radius:6px;font:12px system-ui;white-space:nowrap;transform:translate(-50%,-50%)';const tag=new THREE.Sprite(new THREE.SpriteMaterial({color:0xffffff}));tag.position.y=3;group.add(tag);group.userData.label=label;scene.add(group);return group}
+const serverStatus=document.getElementById('serverStatus');
+let lastNetworkSend=0,lastServerPoll=0,networkBusy=false,realtimeSocket=null;
+async function serverRequest(path,options={}){const r=await fetch(path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Server connection failed');return d}
+let scoreSaveTimer=null;
+async function loadAchievements(){
+ const rows=document.getElementById('achievementsRows');
+ if(!playerAccount){rows.textContent='Sign in to unlock and view achievements.';return;}
+ try{
+  const data=await serverRequest('/api/achievements/me');rows.textContent='';
+  for(const item of data.achievements){
+   const line=document.createElement('div');line.style.cssText='display:flex;gap:9px;align-items:center;padding:8px 2px;border-bottom:1px solid #ffffff18;opacity:'+(item.unlocked?'1':'.62');
+   const icon=document.createElement('span');icon.textContent=item.unlocked?item.icon:'🔒';icon.style.fontSize='21px';
+   const detail=document.createElement('div');detail.style.flex='1';
+   const title=document.createElement('strong');title.textContent=item.title;
+   const desc=document.createElement('div');desc.textContent=item.description;desc.style.cssText='color:#b8c6d8;font-size:11px;margin-top:2px';
+   detail.append(title,desc);
+   const reward=document.createElement('b');reward.textContent='+'+item.rewardCoins+' 🪙';reward.style.fontSize='12px';
+   line.append(icon,detail,reward);rows.append(line);
+  }
+ }catch(error){rows.textContent=error.message||'Achievements unavailable.'}
+}
+async function loadExperienceLeaderboard(){
+ if(!experienceId)return;
+ const rows=document.getElementById('leaderboardRows');
+ try{
+  const data=await serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/leaderboard');
+  rows.textContent='';
+  if(!data.leaderboard.length){rows.textContent='No scores yet. Be the first!';return;}
+  for(const item of data.leaderboard){
+   const line=document.createElement('div');line.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid #ffffff18';
+   const name=document.createElement('span');name.textContent=item.rank+'. '+item.displayName;
+   const points=document.createElement('strong');points.textContent=String(item.score);
+   line.append(name,points);rows.append(line);
+  }
+ }catch(error){rows.textContent=error.message||'Leaderboard unavailable.'}
+}
+function refreshScoreDisplay(){
+ document.getElementById('score').textContent=score;
+ if(!experienceId||!playerAccount)return;
+ if(scoreSaveTimer)clearTimeout(scoreSaveTimer);
+ scoreSaveTimer=setTimeout(async()=>{
+  try{await serverRequest('/api/experiences/'+encodeURIComponent(experienceId)+'/score',{method:'POST',body:JSON.stringify({score:Math.max(0,Math.min(1000000,Math.floor(score)))})});await loadExperienceLeaderboard();}
+  catch(error){document.getElementById('leaderboardNote').textContent='Sign in or reconnect to save your best score.';}
+ },1200);
+}
+document.getElementById('leaderboardToggle').addEventListener('click',()=>{
+ const panel=document.getElementById('leaderboardPanel');panel.style.display=panel.style.display==='none'?'block':'none';
+ if(panel.style.display==='block')loadExperienceLeaderboard();
+});
+document.getElementById('leaderboardClose').addEventListener('click',()=>document.getElementById('leaderboardPanel').style.display='none');
+document.getElementById('achievementsToggle').addEventListener('click',()=>{
+ const panel=document.getElementById('achievementsPanel');panel.style.display=panel.style.display==='none'?'block':'none';
+ if(panel.style.display==='block')loadAchievements();
+});
+document.getElementById('achievementsClose').addEventListener('click',()=>document.getElementById('achievementsPanel').style.display='none');
+function applyRemotePlayer(p){let obj=remotePlayers.get(p.id);if(!obj){obj=makeRemote(p);remotePlayers.set(p.id,obj)}obj.position.set(p.x||0,p.y||0,p.z||0);obj.rotation.y=p.rotation||0}
+function removeRemotePlayer(id){const obj=remotePlayers.get(id);if(obj){scene.remove(obj);remotePlayers.delete(id)}}
+function connectRealtime(){if(!serverId)return;const scheme=location.protocol==='https:'?'wss:':'ws:';realtimeSocket=new WebSocket(scheme+'//'+location.host+'/realtime');realtimeSocket.addEventListener('open',()=>{realtimeSocket.send(JSON.stringify({type:'join',serverId}));if(experienceId)realtimeSocket.send(JSON.stringify({type:'joinExperience',experienceId:Number(experienceId)}));serverStatus.textContent='Server '+serverId+' · Connecting'});realtimeSocket.addEventListener('message',event=>{let m;try{m=JSON.parse(event.data)}catch{return}if(m.type==='snapshot'){for(const p of m.players)applyRemotePlayer(p);serverStatus.textContent='Server '+serverId+' · '+m.server.players+'/'+m.server.maxPlayers+' players'}else if(m.type==='sharedSnapshot'&&Number(m.experienceId)===Number(experienceId)){bloxlySharedData=m.data||Object.create(null)}else if(m.type==='sharedUpdate'&&Number(m.experienceId)===Number(experienceId)){bloxlySharedData[m.key]=m.value}else if(m.type==='playerJoined'||m.type==='playerMoved'){if(m.player&&m.player.id!==playerAccount?.id)applyRemotePlayer(m.player)}else if(m.type==='playerLeft')removeRemotePlayer(m.playerId);else if(m.type==='movementRejected'&&m.player){player.position.set(m.player.x,m.player.y,m.player.z)}else if(m.type==='error'){serverStatus.textContent=m.message;serverStatus.style.background='#8b3038dd'}});realtimeSocket.addEventListener('close',()=>{realtimeSocket=null;serverStatus.textContent='Realtime disconnected · reconnecting';setTimeout(connectRealtime,3000)});realtimeSocket.addEventListener('error',()=>{realtimeSocket=null;serverStatus.textContent='Realtime unavailable · fallback polling';});}
+async function connectGameServer(){if(!serverId){serverStatus.textContent='Offline practice';return}try{await serverRequest('/api/servers/'+encodeURIComponent(serverId)+'/join',{method:'POST',body:'{}'});connectRealtime();pollServer()}catch(e){serverStatus.textContent=e.message;serverStatus.style.background='#8b3038dd'}}
+async function pollServer(){if(!serverId)return;try{const d=await serverRequest('/api/servers/'+encodeURIComponent(serverId)+'/state');const alive=new Set();for(const p of d.players){alive.add(p.id);let obj=remotePlayers.get(p.id);if(!obj){obj=makeRemote(p);remotePlayers.set(p.id,obj)}obj.position.set(p.x,p.y,p.z);obj.rotation.y=p.rotation||0}for(const [id,obj] of remotePlayers){if(!alive.has(id)){scene.remove(obj);remotePlayers.delete(id)}}serverStatus.textContent='Server '+serverId+' · '+d.server.players+'/'+d.server.maxPlayers+' players'}catch(e){serverStatus.textContent=e.message;serverStatus.style.background='#8b3038dd'}}
+connectGameServer();
+loadExperienceWorld();
+const stars=[];for(let i=0;i<10;i++){let a=i*2.4,r=5+(i%3)*4,x=Math.cos(a)*r,z=Math.sin(a)*r;let s=new THREE.Mesh(new THREE.OctahedronGeometry(.55),gold);s.position.set(x,1.5,z);s.castShadow=true;scene.add(s);stars.push(s)}
+const keys={};let vy=0,onGround=true,score=0,walk=0;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(experienceCode&&!e.repeat&&!e.target.closest('input,textarea,select,[contenteditable="true"]')){const key=e.code==='Space'?'SPACE':e.key.length===1?e.key.toUpperCase():null;if(key){try{runBloxlyCode(experienceCode,'keyPress',key)}catch(err){document.getElementById('codeMessage').textContent='Script error: '+err.message}}}if(e.code==='Space'){e.preventDefault();jump()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(experienceCode){try{runBloxlyCode(experienceCode,'keyPress',k.toUpperCase())}catch(err){document.getElementById('codeMessage').textContent='Script error: '+err.message}}});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump();if(experienceCode){try{runBloxlyCode(experienceCode,'keyPress','SPACE')}catch(err){document.getElementById('codeMessage').textContent='Script error: '+err.message}}});
+function jump(){if(onGround){vy=8.5;onGround=false}}
+let elevatorRide=null,currentFloor=0,nearbyElevator=null,nearbyStairs=null,nearbyHouse=null,nearbyCabinet=null,nearbyFurniture=null,playerPose='standing';
+const elevatorButton=document.getElementById('useElevator');
+const doorButton=document.createElement('button');
+doorButton.id='useDoor';doorButton.textContent='🚪 Close door';
+doorButton.style.cssText='display:none;position:absolute;bottom:164px;right:24px;z-index:7;border:1px solid #ffffff55;border-radius:14px;background:#72543b;color:white;padding:12px 16px;font-weight:800';
+document.body.appendChild(doorButton);
+function toggleNearbyDoor(){
+ if(!nearbyHouse||!nearbyHouse.userData.doorHinge)return;
+ nearbyHouse.userData.doorOpen=!nearbyHouse.userData.doorOpen;
+ doorButton.textContent=nearbyHouse.userData.doorOpen?'🚪 Close door':'🚪 Open door';
+}
+const cabinetButton=document.createElement('button');
+cabinetButton.id='useCabinet';cabinetButton.textContent='🗄️ Open drawers';
+cabinetButton.style.cssText='display:none;position:absolute;bottom:216px;right:24px;z-index:7;border:1px solid #ffffff55;border-radius:14px;background:#536575;color:white;padding:12px 16px;font-weight:800';
+document.body.appendChild(cabinetButton);
+function toggleNearbyCabinet(){
+ if(!nearbyCabinet)return;
+ nearbyCabinet.userData.drawersOpen=!nearbyCabinet.userData.drawersOpen;
+ cabinetButton.textContent=nearbyCabinet.userData.drawersOpen?'🗄️ Close drawers':'🗄️ Open drawers';
+}
+cabinetButton.addEventListener('click',toggleNearbyCabinet);
+const furnitureButton=document.createElement('button');
+furnitureButton.id='useFurniture';furnitureButton.textContent='🪑 Sit';
+furnitureButton.style.cssText='display:none;position:absolute;bottom:268px;right:24px;z-index:7;border:1px solid #ffffff55;border-radius:14px;background:#725b91;color:white;padding:12px 16px;font-weight:800';
+document.body.appendChild(furnitureButton);
+function resetPlayerPose(){
+ playerPose='standing';player.rotation.set(0,0,0);player.position.y=0;
+ torso.position.y=1.35;head.position.y=2.15;armL.position.y=1.35;armR.position.y=1.35;
+ legL.position.y=.52;legR.position.y=.52;
+ armL.rotation.set(0,0,0);armR.rotation.set(0,0,0);legL.rotation.set(0,0,0);legR.rotation.set(0,0,0);
+}
+function useNearbyFurniture(){
+ if(!nearbyFurniture)return;
+ if(playerPose!=='standing'){resetPlayerPose();furnitureButton.textContent='🪑 Sit';return;}
+ const {group,type}=nearbyFurniture;
+ const seat=group.localToWorld(new THREE.Vector3(0,0,type==='bed'?0:1.0));
+ player.position.set(seat.x,type==='bed'?.58:0,seat.z);
+ player.rotation.y=group.rotation.y;
+ if(type==='bed'){
+  player.rotation.z=Math.PI/2;playerPose='sleeping';furnitureButton.textContent='🛏️ Get up';
+ }else{
+  torso.position.y=1.05;head.position.y=1.82;armL.position.y=1.05;armR.position.y=1.05;
+  legL.position.y=.34;legR.position.y=.34;
+  legL.rotation.x=1.05;legR.rotation.x=1.05;armL.rotation.x=-.35;armR.rotation.x=-.35;
+  playerPose='sitting';furnitureButton.textContent='🪑 Stand up';
+ }
+}
+furnitureButton.addEventListener('click',useNearbyFurniture);
+const stairsButton=document.createElement('button');
+stairsButton.id='useStairs';stairsButton.textContent='🌀 Climb stairs';
+stairsButton.style.cssText='display:none;position:absolute;bottom:112px;right:24px;z-index:7;border:1px solid #ffffff55;border-radius:14px;background:#247b78;color:white;padding:12px 16px;font-weight:800';
+document.body.appendChild(stairsButton);
+function startElevatorRide(){
+ if(elevatorRide||!nearbyElevator)return;
+ const nextFloor=(currentFloor+1)%4,baseY=nearbyElevator.position.y;
+ elevatorRide={kind:'elevator',from:player.position.y,to:baseY+nextFloor*3.5,fromX:player.position.x,toX:nearbyElevator.position.x,fromZ:player.position.z,toZ:nearbyElevator.position.z,elapsed:0,duration:Math.max(1.1,Math.abs((baseY+nextFloor*3.5)-player.position.y)/3)};
+ elevatorButton.disabled=true;elevatorButton.textContent='🛗 Moving…';
+}
+function startStairRide(){
+ if(elevatorRide||!nearbyStairs)return;
+ const direction=player.position.y<nearbyStairs.position.y+1.7?1:-1;
+ const targetY=Math.max(0,player.position.y+direction*3.5);
+ elevatorRide={kind:'stairs',from:player.position.y,to:targetY,fromX:player.position.x,toX:nearbyStairs.position.x+direction*1.4,fromZ:player.position.z,toZ:nearbyStairs.position.z-direction*1.4,elapsed:0,duration:2.2};
+ stairsButton.disabled=true;stairsButton.textContent='🌀 Climbing…';
+}
+elevatorButton.addEventListener('click',startElevatorRide);
+stairsButton.addEventListener('click',startStairRide);
+doorButton.addEventListener('click',toggleNearbyDoor);
+const touchedWorldObjects=new Set();
+let last=performance.now();function animate(now){requestAnimationFrame(animate);let motionIndex=bloxlyMotions.length-1;while(motionIndex>=0){const motion=bloxlyMotions[motionIndex];if(!worldGroups.has(motion.index)||worldGroups.get(motion.index)!==motion.group){bloxlyMotions.splice(motionIndex,1);motionIndex--;continue;}const motionDt=Math.min((now-motion.lastTime)/1000,.05);motion.lastTime=now;motion.elapsed+=motionDt;const t=Math.min(1,motion.elapsed/motion.duration),ease=t*t*(3-2*t);const item=editableWorld[motion.index];if(item){item.x=motion.fromX+(motion.toX-motion.fromX)*ease;item.z=motion.fromZ+(motion.toZ-motion.fromZ)*ease;motion.group.position.set(item.x,item.y,item.z);}if(t>=1)bloxlyMotions.splice(motionIndex,1);motionIndex--;}if(serverId&&!realtimeSocket&&now-lastServerPoll>800){lastServerPoll=now;pollServer()}let dt=Math.min((now-last)/1000,.04);last=now;
+let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let moving=dx||dz;
+if(moving&&playerPose!=='standing')resetPlayerPose();if(moving){let l=Math.hypot(dx,dz);dx/=l;dz/=l;player.position.x+=dx*7*dt;player.position.z+=dz*7*dt;player.rotation.y=Math.atan2(dx,dz);walk+=dt*10;legL.rotation.x=Math.sin(walk)*.55;legR.rotation.x=-Math.sin(walk)*.55;armL.rotation.x=-Math.sin(walk)*.4;armR.rotation.x=Math.sin(walk)*.4}else{legL.rotation.x=legR.rotation.x=armL.rotation.x=armR.rotation.x=0}
+if(elevatorRide){
+ elevatorRide.elapsed+=dt;const t=Math.min(1,elevatorRide.elapsed/elevatorRide.duration),ease=t*t*(3-2*t);
+ player.position.y=elevatorRide.from+(elevatorRide.to-elevatorRide.from)*ease;
+ player.position.x=elevatorRide.fromX+(elevatorRide.toX-elevatorRide.fromX)*ease;
+ player.position.z=elevatorRide.fromZ+(elevatorRide.toZ-elevatorRide.fromZ)*ease;
+ if(t>=1){
+  if(elevatorRide.kind==='stairs')currentFloor=Math.max(0,currentFloor+(elevatorRide.to>elevatorRide.from?1:-1));else currentFloor=(currentFloor+1)%4;
+  elevatorRide=null;vy=0;onGround=true;
+  elevatorButton.disabled=false;elevatorButton.textContent='🛗 Use elevator · Floor '+(currentFloor+1);
+  stairsButton.disabled=false;stairsButton.textContent='🌀 Climb stairs · Floor '+(currentFloor+1);
+ }
+}else{vy-=20*dt;player.position.y+=vy*dt;if(player.position.y<=0){player.position.y=0;vy=0;onGround=true}}
+nearbyElevator=null;nearbyStairs=null;nearbyHouse=null;nearbyCabinet=null;nearbyFurniture=null;let nearestLift=Infinity,nearestStairs=Infinity,nearestHouse=Infinity,nearestCabinet=Infinity,nearestFurniture=Infinity;
+for(const group of worldGroups.values()){
+ if(group.userData.worldIndex===undefined)continue;
+ const item=editableWorld[group.userData.worldIndex];if(!item)continue;
+ const distance=Math.hypot(player.position.x-group.position.x,player.position.z-group.position.z);
+ if(item.type==='elevator'&&distance<2.7&&distance<nearestLift){nearestLift=distance;nearbyElevator=group;}
+ if(item.type==='stairs'&&distance<2.8&&distance<nearestStairs){nearestStairs=distance;nearbyStairs=group;}
+ if(item.type==='house'&&group.userData.doorHinge){
+  const doorway=group.localToWorld(new THREE.Vector3(0,0,1.9));
+  const doorDistance=Math.hypot(player.position.x-doorway.x,player.position.z-doorway.z);
+  if(doorDistance<2.5&&doorDistance<nearestHouse){nearestHouse=doorDistance;nearbyHouse=group;}
+ }
+ if(item.type==='cabinet'&&group.userData.drawers){
+  const cabinetFront=group.localToWorld(new THREE.Vector3(0,0,0.8));
+  const cabinetDistance=Math.hypot(player.position.x-cabinetFront.x,player.position.z-cabinetFront.z);
+  if(cabinetDistance<2.4&&cabinetDistance<nearestCabinet){nearestCabinet=cabinetDistance;nearbyCabinet=group;}
+ }
+ if(['sofa','chair','bed'].includes(item.type)){
+  const seatPoint=group.localToWorld(new THREE.Vector3(0,0,item.type==='bed'?0:1.0));
+  const seatDistance=Math.hypot(player.position.x-seatPoint.x,player.position.z-seatPoint.z);
+  if(seatDistance<2.6&&seatDistance<nearestFurniture){nearestFurniture=seatDistance;nearbyFurniture={group,type:item.type};}
+ }
+}
+for(const group of worldGroups.values())if(group.userData.doorHinge){
+ const hinge=group.userData.doorHinge,target=group.userData.doorOpen?-.78:0;
+ hinge.rotation.y+=(target-hinge.rotation.y)*Math.min(1,dt*8);
+}
+for(const group of worldGroups.values())if(group.userData.drawers){
+ const offset=group.userData.drawersOpen?.42:0;
+ for(const drawer of group.userData.drawers)drawer.position.z+=(.3+offset-drawer.position.z)*Math.min(1,dt*9);
+}
+elevatorButton.style.display=nearbyElevator&&!elevatorRide?'block':'none';
+stairsButton.style.display=nearbyStairs&&!elevatorRide?'block':'none';
+doorButton.style.display=nearbyHouse&&!elevatorRide?'block':'none';
+cabinetButton.style.display=nearbyCabinet&&!elevatorRide?'block':'none';
+furnitureButton.style.display=(nearbyFurniture||playerPose!=='standing')&&!elevatorRide?'block':'none';
+if(playerPose==='standing'&&nearbyFurniture)furnitureButton.textContent=nearbyFurniture.type==='bed'?'🛏️ Sleep':'🪑 Sit';
+if(nearbyCabinet)cabinetButton.textContent=nearbyCabinet.userData.drawersOpen?'🗄️ Close drawers':'🗄️ Open drawers';
+if(nearbyHouse)doorButton.textContent=nearbyHouse.userData.doorOpen?'🚪 Close door':'🚪 Open door';
+player.position.x=Math.max(-19,Math.min(19,player.position.x));player.position.z=Math.max(-19,Math.min(19,player.position.z));
+if(serverId&&now-lastNetworkSend>100){lastNetworkSend=now;if(realtimeSocket&&realtimeSocket.readyState===WebSocket.OPEN){realtimeSocket.send(JSON.stringify({type:'move',x:player.position.x,y:player.position.y,z:player.position.z}))}else if(!networkBusy){networkBusy=true;serverRequest('/api/servers/'+encodeURIComponent(serverId)+'/move',{method:'POST',body:JSON.stringify({x:player.position.x,y:player.position.y,z:player.position.z})}).catch(()=>{}).finally(()=>networkBusy=false)}}
+stars.forEach((s,i)=>{if(!s.visible)return;s.rotation.y+=dt*1.8;s.position.y=1.5+Math.sin(now*.002+i)*.18;if(s.position.distanceTo(new THREE.Vector3(player.position.x,player.position.y+1.2,player.position.z))<1.25){s.visible=false;score++;refreshScoreDisplay();try{runBloxlyCode(experienceCode,'touch','star')}catch(e){document.getElementById('codeMessage').textContent='Script error: '+e.message}}});
+for(const [index,group] of worldGroups){const item=editableWorld[index];if(!item)continue;const near=Math.hypot(player.position.x-group.position.x,player.position.z-group.position.z)<2.2;if(near&&!touchedWorldObjects.has(index)){touchedWorldObjects.add(index);try{runBloxlyCode(experienceCode,'touch',item.name||item.type)}catch(e){document.getElementById('codeMessage').textContent='Script error: '+e.message}}else if(!near)touchedWorldObjects.delete(index);}
+let target=new THREE.Vector3(player.position.x,player.position.y+2.4,player.position.z);let desired=new THREE.Vector3(player.position.x+8,player.position.y+7,player.position.z+10);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);renderer.render(scene,camera)}
+addEventListener('beforeunload',()=>{if(realtimeSocket)realtimeSocket.close()});camera.position.set(8,8,10);requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
